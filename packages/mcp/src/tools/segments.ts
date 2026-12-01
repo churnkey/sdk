@@ -37,7 +37,7 @@ const SEGMENT_OPERANDS = ['INCLUDES', 'GTE', 'LTE', 'LT', 'BETWEEN', 'NOT_INCLUD
 // built-ins. Org-defined custom attributes are still accepted.
 const SEGMENT_ATTRIBUTE_CATALOG = [
   'Targeting attribute. Call list_segment_attributes for the supported list (with the exact allowed `values` for enum attributes) plus your org-specific custom attributes. The built-in attributes available for cancel flow segments are:',
-  '• Text/ID (operand INCLUDES or NOT_INCLUDES, value is a list): CUSTOMER_EMAIL, PLAN_ID, PRODUCT_ID, CURRENCY, BILLING_INTERVAL (DAY/WEEK/MONTH/YEAR), SUBSCRIPTION_STATUS (ACTIVE/TRIALING/PAST_DUE/NON_RENEWING), SUBSCRIPTION_DISCOUNT (ONCE/REPEATING/FOREVER).',
+  '• Text/ID (operand INCLUDES or NOT_INCLUDES, value is a list): CUSTOMER_EMAIL, PLAN_ID, PRODUCT_ID, CURRENCY, BILLING_INTERVAL (DAY/WEEK/MONTH/YEAR), SUBSCRIPTION_STATUS (ACTIVE/TRIALING/PAST_DUE), SUBSCRIPTION_DISCOUNT (ONCE/REPEATING/FOREVER).',
   '• Number (operand GTE/LTE/LT/BETWEEN/NOT_BETWEEN; GT is NOT supported): PRICE (major currency units, e.g. dollars, not cents), BILLING_INTERVAL_COUNT, SUBSCRIPTION_AGE_MONTHS.',
   '• Date as an ISO-8601 string (operand GTE/LTE/BETWEEN/NOT_BETWEEN): SUBSCRIPTION_START_DATE.',
   '• Boolean (operand INCLUDES with value [true] or [false]): CANCEL_FLOW_WILL_SHOW_CLICK_TO_CANCEL.',
