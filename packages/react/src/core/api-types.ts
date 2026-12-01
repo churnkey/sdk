@@ -112,6 +112,7 @@ export interface SdkDiscountOffer extends SdkOfferBase {
   /** Smallest currency unit (cents for USD, etc.). */
   amountOff?: number
   currency?: string
+  duration?: 'once' | 'repeating' | 'forever'
   durationInMonths?: number
 }
 

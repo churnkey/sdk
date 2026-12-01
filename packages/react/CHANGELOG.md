@@ -2,6 +2,17 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect breaking changes in minor versions while we're pre-1.0.
 
+## Unreleased
+
+### Added
+
+- Token mode: a discount offer carries its coupon's `duration` (`once`, `repeating` or `forever`), so a one-time coupon reads "20% off your next renewal" and a lifetime one "20% off for life" instead of "20% off". Needs the API to send it.
+
+### Changed
+
+- The default UI shows a plan change + discount pair as one offer. The discount is stated once in the plan card, each plan is one row with its price after the discount next to the regular price struck through, and the button reads `offer.acceptCta.discount` or `offer.defaultCopy.discount.cta` ("Accept offer"). The customer's current plan is left out. An amount off is applied to the price only for a single seat, since it comes off the invoice once; with several seats, or a coupon in another currency, the row shows the regular price and the plan's MSRP.
+- Plans in the other pairs with a plan change (pause or rebate) use the same rows, so they no longer show features or the current plan card.
+
 ## 0.11.1 - 2026-11-14
 
 ### Added

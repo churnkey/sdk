@@ -13,14 +13,14 @@ type PartDecision = OfferDecision & {
   percentOff?: number
   amountOff?: number
   currency?: string
+  duration?: 'once' | 'repeating' | 'forever'
   durationInMonths?: number
   amountMinor?: number
   amountPaidMinor?: number
   netAfterRebateMinor?: number
 }
 
-// A pair of offers: one card per offer, the pause length and the plan picked inside them, one accept for both.
-// A plan change with a discount reads as one offer: the discount is stated once in the plan card.
+// A pair: one card per offer and one accept; a plan change with a discount reads as one offer in the plan card.
 export function DefaultStackedOffer({
   title,
   description,
@@ -86,6 +86,8 @@ export function DefaultStackedOffer({
                   selectedPlanId={selectedPlanId}
                   onSelect={setSelectedPlanId}
                   discount={discountInPlan}
+                  quantity={subscriptions[0]?.items[0]?.quantity}
+                  label={partTitle(part, msg, locale)}
                   msg={msg}
                   locale={locale}
                 />
@@ -104,7 +106,7 @@ export function DefaultStackedOffer({
         {isProcessing
           ? msg.common.processing
           : discountInPlan
-            ? msg.offer.defaultCopy.discount.cta
+            ? msg.offer.acceptCta.discount || msg.offer.defaultCopy.discount.cta
             : msg.offer.stacked.acceptCta}
       </button>
       <button type="button" className={cn('ck-button-link', classNames?.declineButton)} onClick={onDecline}>

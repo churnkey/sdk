@@ -59,26 +59,27 @@ export function PauseChips({
 
 type PairDiscount = { percentOff?: number; amountOff?: number; currency?: string }
 
-// A price with the pair's coupon applied, or undefined when the coupon cannot be shown on it:
-// an amount off in another currency, or a discount that takes the whole price.
-function discountedMinor(value: number, currency: string, discount: PairDiscount): number | undefined {
-  const discounted = discount.percentOff
-    ? Math.round((value * (100 - discount.percentOff)) / 100)
-    : discount.amountOff && discount.currency?.toLowerCase() === currency.toLowerCase()
-      ? value - discount.amountOff
-      : undefined
-  return discounted && discounted > 0 ? discounted : undefined
+// A price with the pair's coupon applied, or undefined when the price cannot carry it: an amount off in another
+// currency, or on several seats (it comes off the invoice once). A coupon without a currency is in the customer's.
+function discountedMinor(
+  value: number,
+  currency: string,
+  discount: PairDiscount,
+  quantity: number,
+): number | undefined {
+  if (discount.percentOff) return Math.round((value * (100 - discount.percentOff)) / 100)
+  const sameCurrency = !discount.currency || discount.currency.toLowerCase() === currency.toLowerCase()
+  return discount.amountOff && sameCurrency && quantity === 1 ? Math.max(value - discount.amountOff, 0) : undefined
 }
 
-/**
- * The plans of a pair as one line each: a single plan is stated, several are picked. With the pair's
- * discount each price has it applied and MSRP is left out, since that fixed text cannot carry it.
- */
+/** The plans of a pair as one line each, with the pair's discount applied where the price can carry it. */
 export function PlanRows({
   plans,
   selectedPlanId,
   onSelect,
   discount,
+  quantity = 1,
+  label,
   msg,
   locale,
 }: {
@@ -86,22 +87,19 @@ export function PlanRows({
   selectedPlanId: string | null
   onSelect: (planId: string) => void
   discount?: PairDiscount
+  quantity?: number
+  label?: string
   msg: CancelFlowMessages
   locale?: string
 }) {
   const choice = plans.length > 1
   return (
-    <div className="ck-offer-details ck-plan-rows">
+    <div className="ck-offer-details ck-plan-rows" role="group" aria-label={label}>
       {plans.map((plan) => {
         const interval = plan.duration?.interval ?? 'month'
         const currency = plan.amount.currency ?? 'USD'
-        const discounted = discount ? discountedMinor(plan.amount.value, currency, discount) : undefined
-        const struck =
-          discounted !== undefined
-            ? formatPriceFromMinor(plan.amount.value, currency, locale)
-            : discount
-              ? undefined
-              : plan.msrp
+        const discounted = discount ? discountedMinor(plan.amount.value, currency, discount, quantity) : undefined
+        const struck = discounted !== undefined ? formatPriceFromMinor(plan.amount.value, currency, locale) : plan.msrp
         const isSelected = plan.id === selectedPlanId
         const content = (
           <>

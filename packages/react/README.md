@@ -308,7 +308,7 @@ In **local mode** (no token), there's no server action — handlers do the work.
 
 ### Pairs of offers
 
-An offer can carry a second one (`offer.stackedOffer`), set up in the dashboard. The SDK shows one card per offer and a single "Accept both offers" button; replace it through the `StackedOffer` component slot.
+An offer can carry a second one (`offer.stackedOffer`), set up in the dashboard. The SDK shows one card per offer and a single "Accept both offers" button. A plan change with a discount reads as one offer: the discount is stated once, each plan shows its price with the discount applied, and the button reads "Accept offer". Replace the UI through the `StackedOffer` component slot.
 
 Churnkey sends pairs only to a UI that shows both offers. With your own `Offer` component, or a `customComponents` entry for a built-in offer type, pairs are left out of the flow unless you also pass `StackedOffer`. With `useCancelFlow`, pass `stackedOffers: true` once your UI renders `offer.stackedOffer`.
 

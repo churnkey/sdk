@@ -20,6 +20,7 @@ export function DefaultDiscountOffer({
     percentOff?: number
     amountOff?: number
     currency?: string
+    duration?: 'once' | 'repeating' | 'forever'
     durationInMonths?: number
   }
   const headline = title ?? offer.copy.headline
