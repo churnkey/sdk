@@ -85,7 +85,7 @@ export function routingTools(client: ChurnkeyClient): ToolDefinition[] {
       description: [
         "Estimate, from the org's own customers, what publishing these audience rules would do. Saves nothing. Returns:",
         '- `matching`: customers who meet every rule, wherever routing sends them now.',
-        '- `allocated`: customers the flow or campaign would get once published. Under automatic routing (see get_account) Churnkey orders it by its conditions: narrower audiences go first, then smaller ones, and new rules go above the flows and campaigns no rule separates them from.',
+        '- `allocated`: customers the flow or campaign would get once published. Under automatic routing (see get_account) Churnkey orders it by its conditions: narrower audiences go first, then smaller ones, and new rules go above the flows and campaigns no rule separates them from. Without it, the current order holds: an existing flow or campaign keeps its place and a new one goes last.',
         '- `changes`: live flows or campaigns (and the primary, `id: null`) whose audience would change, with `before` and `after` counts.',
         '- `duplicateOf`: a live flow or campaign with the same audience. Suggest using it, or an A/B test, instead of a copy.',
         "- `incomparable`: live cancel flows, in today's order, that may share customers with this one but can't be compared with it ahead of time (conditions only known during a session). Ask the user whether customers who match both should see this flow or the one they see today, and pass the answer to publish_blueprint as `placeBelow`: [] for this flow, all their ids for the current one. publish_blueprint refuses to publish without it.",
