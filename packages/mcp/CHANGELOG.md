@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- Audience conditions take `LT` (less than) on numbers, in `update_segment_filter`, `create_segment_flow`, `estimate_audience` and `update_recovery_audience`, as the dashboard builder now does. Age bands such as "at least 2 and under 4 months" need it. `SUBSCRIPTION_STATUS` lists `NON_RENEWING` for Chargebee.
+- Audience conditions take `LT` (less than) on numbers, in `update_segment_filter`, `create_segment_flow`, `estimate_audience` and `update_recovery_audience`, as the dashboard builder now does. Age bands such as "at least 2 and under 4 months" need it.
 - `update_segment_filter` saves the new audience rules as a draft. Routing keeps using the segment's published rules until `publish_blueprint` publishes its flow, as the dashboard builder now does. The tool no longer takes `confirmLiveChange`: an edit can't change who sees a live flow until it is published.
 - `list_segments` describes `publishedFilter`, the rules routing uses now, next to `filter`, which includes unpublished edits.
 - `reorder_segments` says that an org on automatic routing rejects reorders with 409, since Churnkey sets its order, so the agent tells the user instead of retrying.
