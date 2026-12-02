@@ -912,7 +912,14 @@ describe('a pair of offers in token mode', () => {
           { id: 'basic', name: 'Basic', amount: { value: 1900, currency: 'USD' } },
         ],
         copy,
-        stackedOffer: { type: 'discount', decisionId: 'd1', couponId: 'PAIR20', percentOff: 20, copy },
+        stackedOffer: {
+          type: 'discount',
+          decisionId: 'd1',
+          couponId: 'PAIR20',
+          percentOff: 20,
+          duration: 'once',
+          copy,
+        },
       },
       [
         { offerType: 'PLAN_CHANGE', status: 'APPLIED' },
@@ -922,11 +929,13 @@ describe('a pair of offers in token mode', () => {
     render(<CancelFlow session={sessionToken()} />)
 
     expect(await screen.findByText('Switch to a new plan')).toBeInTheDocument()
-    expect(screen.getByText('Applies to your new plan.')).toBeInTheDocument()
-    expect(screen.getByText('Pro').closest('button')).toBeDisabled()
+    expect(screen.getByText('20% off your next renewal')).toBeInTheDocument()
+    expect(screen.queryByText('Applies to your new plan.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pro')).not.toBeInTheDocument()
+    expect(screen.getByText('Basic').closest('button')).toHaveTextContent('$19$15.20')
 
     await user.click(screen.getByText('Basic'))
-    await user.click(screen.getByText('Accept both offers'))
+    await user.click(screen.getByText('Accept offer'))
 
     expect(await screen.findByText('Plan changed.')).toBeInTheDocument()
     expect(screen.getByText("We couldn't apply your discount. We'll handle it and let you know.")).toBeInTheDocument()
@@ -954,8 +963,9 @@ describe('a pair of offers in token mode', () => {
     )
     render(<CancelFlow session={sessionToken()} />)
 
-    await user.click(await screen.findByText('Basic'))
-    await user.click(screen.getByText('Accept both offers'))
+    expect(await screen.findByText('Basic')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Basic/ })).not.toBeInTheDocument()
+    await user.click(screen.getByText('Accept offer'))
 
     expect(await screen.findByText('Plan change scheduled.')).toBeInTheDocument()
     expect(screen.getByText("We couldn't apply your discount. We'll handle it and let you know.")).toBeInTheDocument()

@@ -57,6 +57,86 @@ export function PauseChips({
   )
 }
 
+type PairDiscount = { percentOff?: number; amountOff?: number; currency?: string }
+
+// A price with the pair's coupon applied, or undefined when the price cannot carry it: an amount off in another
+// currency, or on several seats (it comes off the invoice once). A coupon without a currency is in the customer's.
+function discountedMinor(
+  value: number,
+  currency: string,
+  discount: PairDiscount,
+  quantity: number,
+): number | undefined {
+  if (discount.percentOff) return Math.round((value * (100 - discount.percentOff)) / 100)
+  const sameCurrency = !discount.currency || discount.currency.toLowerCase() === currency.toLowerCase()
+  return discount.amountOff && sameCurrency && quantity === 1 ? Math.max(value - discount.amountOff, 0) : undefined
+}
+
+/** The plans of a pair as one line each, with the pair's discount applied where the price can carry it. */
+export function PlanRows({
+  plans,
+  selectedPlanId,
+  onSelect,
+  discount,
+  quantity = 1,
+  label,
+  msg,
+  locale,
+}: {
+  plans: PlanOption[]
+  selectedPlanId: string | null
+  onSelect: (planId: string) => void
+  discount?: PairDiscount
+  quantity?: number
+  label?: string
+  msg: CancelFlowMessages
+  locale?: string
+}) {
+  const choice = plans.length > 1
+  return (
+    <div className="ck-offer-details ck-plan-rows" role="group" aria-label={label}>
+      {plans.map((plan) => {
+        const interval = plan.duration?.interval ?? 'month'
+        const currency = plan.amount.currency ?? 'USD'
+        const discounted = discount ? discountedMinor(plan.amount.value, currency, discount, quantity) : undefined
+        const struck = discounted !== undefined ? formatPriceFromMinor(plan.amount.value, currency, locale) : plan.msrp
+        const isSelected = plan.id === selectedPlanId
+        const content = (
+          <>
+            {choice && <span className="ck-plan-row-radio" aria-hidden="true" />}
+            <span className="ck-plan-row-text">
+              <span className="ck-plan-row-name">{plan.name ?? plan.id}</span>
+              {plan.tagline && <span className="ck-plan-row-tagline">{plan.tagline}</span>}
+            </span>
+            <span className="ck-plan-row-price">
+              {struck && <s className="ck-plan-row-struck">{struck}</s>}
+              <span className="ck-plan-row-amount">
+                {formatPriceFromMinor(discounted ?? plan.amount.value, currency, locale)}
+              </span>
+              <span>/{msg.offer.planInterval[interval] ?? interval}</span>
+            </span>
+          </>
+        )
+        return choice ? (
+          <button
+            type="button"
+            key={plan.id}
+            onClick={() => onSelect(plan.id)}
+            className={cn('ck-plan-row', isSelected && 'ck-plan-row--selected')}
+            aria-pressed={isSelected}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={plan.id} className="ck-plan-row">
+            {content}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function PlanGrid({
   plans,
   currentPlanId,

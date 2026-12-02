@@ -116,6 +116,7 @@ export interface DiscountOffer {
   /** Smallest currency unit (cents for USD). */
   amountOff?: number
   currency?: string
+  duration?: 'once' | 'repeating' | 'forever'
   durationInMonths?: number
 }
 

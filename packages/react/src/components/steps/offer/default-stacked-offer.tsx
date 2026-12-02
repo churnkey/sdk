@@ -4,7 +4,7 @@ import { type CancelFlowMessages, defaultMessages, formatMessage } from '../../.
 import type { OfferDecision, OfferStepProps, PlanOption } from '../../../core/types'
 import { cn } from '../../../core/utils'
 import { RichText } from '../../rich-text'
-import { PauseChips, PlanGrid, pauseResumeLine } from './offer-controls'
+import { PauseChips, PlanRows, pauseResumeLine } from './offer-controls'
 
 type PartDecision = OfferDecision & {
   months?: number
@@ -13,13 +13,14 @@ type PartDecision = OfferDecision & {
   percentOff?: number
   amountOff?: number
   currency?: string
+  duration?: 'once' | 'repeating' | 'forever'
   durationInMonths?: number
   amountMinor?: number
   amountPaidMinor?: number
   netAfterRebateMinor?: number
 }
 
-// A pair of offers: one card per offer, the pause length and the plan picked inside them, one accept for both.
+// A pair: one card per offer and one accept; a plan change with a discount reads as one offer in the plan card.
 export function DefaultStackedOffer({
   title,
   description,
@@ -35,12 +36,11 @@ export function DefaultStackedOffer({
   const msg = messages ?? defaultMessages
   const parts = (offer.stackedOffer ? [offer, offer.stackedOffer] : [offer]) as PartDecision[]
   const pause = parts.find((part) => part.type === 'pause')
-  const plans = parts.find((part) => part.type === 'plan_change')?.plans
   const currentPlanId = subscriptions[0]?.items[0]?.price.id
+  const plans = parts.find((part) => part.type === 'plan_change')?.plans?.filter((p) => p.id !== currentPlanId)
+  const discountInPlan = plans ? parts.find((part) => part.type === 'discount') : undefined
   const [months, setMonths] = useState<number>(1)
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(
-    plans?.find((p) => p.id !== currentPlanId)?.id ?? null,
-  )
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(plans?.[0]?.id ?? null)
 
   const headline = title ?? offer.copy.headline
   const body = description ?? offer.copy.body
@@ -56,38 +56,46 @@ export function DefaultStackedOffer({
       {headline && <h2 className={cn('ck-step-title', classNames?.title)}>{headline}</h2>}
       {body && <RichText as="div" html={body} className={cn('ck-step-description', classNames?.description)} />}
 
-      {parts.map((part, i) => (
-        <div key={part.decisionId ?? part.type} className={cn('ck-offer-card ck-stacked-part', classNames?.card)}>
-          <div className="ck-stacked-part-title">{partTitle(part, msg, locale)}</div>
-          {part.type === 'pause' && (
-            <>
-              <div className="ck-stacked-part-detail">
-                {pauseResumeLine(msg.offer.pauseEyebrow, formatMonthDayLong(resume, locale))}
-              </div>
-              {(part.months ?? 1) > 1 && (
-                <PauseChips
-                  max={part.months ?? 1}
-                  months={months}
-                  onSelect={setMonths}
-                  classNames={classNames}
+      {parts.map(
+        (part, i) =>
+          part !== discountInPlan && (
+            <div key={part.decisionId ?? part.type} className={cn('ck-offer-card ck-stacked-part', classNames?.card)}>
+              <div className="ck-stacked-part-title">{partTitle(part, msg, locale)}</div>
+              {part.type === 'plan_change' && discountInPlan && (
+                <div className="ck-stacked-part-detail">{partTitle(discountInPlan, msg, locale)}</div>
+              )}
+              {part.type === 'pause' && (
+                <>
+                  <div className="ck-stacked-part-detail">
+                    {pauseResumeLine(msg.offer.pauseEyebrow, formatMonthDayLong(resume, locale))}
+                  </div>
+                  {(part.months ?? 1) > 1 && (
+                    <PauseChips
+                      max={part.months ?? 1}
+                      months={months}
+                      onSelect={setMonths}
+                      classNames={classNames}
+                      msg={msg}
+                    />
+                  )}
+                </>
+              )}
+              {part.type === 'plan_change' && (
+                <PlanRows
+                  plans={plans ?? []}
+                  selectedPlanId={selectedPlanId}
+                  onSelect={setSelectedPlanId}
+                  discount={discountInPlan}
+                  quantity={subscriptions[0]?.items[0]?.quantity}
+                  label={partTitle(part, msg, locale)}
                   msg={msg}
+                  locale={locale}
                 />
               )}
-            </>
-          )}
-          {part.type === 'plan_change' && (
-            <PlanGrid
-              plans={part.plans ?? []}
-              currentPlanId={currentPlanId}
-              selectedPlanId={selectedPlanId}
-              onSelect={setSelectedPlanId}
-              msg={msg}
-              locale={locale}
-            />
-          )}
-          {i === 1 && timing && <div className="ck-stacked-part-timing">{timing}</div>}
-        </div>
-      ))}
+              {i === 1 && timing && <div className="ck-stacked-part-timing">{timing}</div>}
+            </div>
+          ),
+      )}
 
       <button
         type="button"
@@ -95,7 +103,11 @@ export function DefaultStackedOffer({
         onClick={accept}
         disabled={isProcessing || Boolean(plans && !selectedPlanId)}
       >
-        {isProcessing ? msg.common.processing : msg.offer.stacked.acceptCta}
+        {isProcessing
+          ? msg.common.processing
+          : discountInPlan
+            ? msg.offer.acceptCta.discount || msg.offer.defaultCopy.discount.cta
+            : msg.offer.stacked.acceptCta}
       </button>
       <button type="button" className={cn('ck-button-link', classNames?.declineButton)} onClick={onDecline}>
         {msg.offer.declineCta || offer.copy.declineCta}

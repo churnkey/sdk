@@ -100,6 +100,7 @@ function transformOfferConfig(o: SdkOffer): OfferConfig {
         percentOff: d.percentOff,
         amountOff: d.amountOff,
         currency: d.currency,
+        duration: d.duration,
         durationInMonths: d.durationInMonths,
       }
     }
