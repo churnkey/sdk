@@ -2,11 +2,11 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect breaking changes in minor versions while we're pre-1.0.
 
-## Unreleased
+## 0.12.0 - 2026-12-02
 
 ### Added
 
-- Token mode: a discount offer carries its coupon's `duration` (`once`, `repeating` or `forever`), so a one-time coupon reads "20% off your next renewal" and a lifetime one "20% off for life" instead of "20% off". Needs the API to send it.
+- Token mode: a discount offer carries its coupon's `duration` (`once`, `repeating` or `forever`), so a one-time coupon reads "20% off your next renewal" and a lifetime one "20% off for life" instead of "20% off".
 
 ### Changed
 
