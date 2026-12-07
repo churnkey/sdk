@@ -511,7 +511,7 @@ export function blueprintTools(client: ChurnkeyClient): ToolDefinition[] {
       name: 'publish_blueprint',
       title: 'Publish a draft cancel flow blueprint',
       description: [
-        'Publish an unlocked draft blueprint as the live version for its org or segment. If you pass a published blueprint ID, the API resolves it to the corresponding unlocked working copy. This is separate from draft updates and requires explicit confirmation.',
+        "Publish an unlocked draft blueprint as the live version for its org or segment. If you pass a published blueprint ID, the API resolves it to the corresponding unlocked working copy. This is separate from draft updates and requires explicit confirmation. Publishing a segment flow also makes the segment's draft audience rules live, including rules saved in the dashboard and not yet published.",
         '',
         "Under automatic routing, a segment flow with new or changed audience rules may share customers with flows Churnkey can't compare it with (estimate_audience lists them as `incomparable`). Ask the user whether customers who match both should see this flow or the one they see today, and pass the answer as `placeBelow`. Without it the publish is refused, nothing goes live, and the error lists the flows to ask about. The response's `placeBelow` keeps only the requested ids that decide the place, the ones among the flows to ask about; it is [] when none do. After publishing, test_routing on a customer the flow targets shows which flow they get.",
         '',
