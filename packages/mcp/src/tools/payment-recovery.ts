@@ -332,7 +332,7 @@ export function paymentRecoveryTools(client: ChurnkeyClient): ToolDefinition[] {
       name: 'set_recovery_blueprint_enabled',
       title: 'Turn a recovery campaign on or off',
       description: [
-        '**Live-impacting and immediate**: matches the dashboard toggle, which saves AND publishes in one step. Disabling stops the campaign from matching new failed payments right away (in-flight sequences continue — use stop_recovery_campaign for those); enabling puts it back in rotation. Blocked during an active A/B test and on the primary catch-all campaign. Requires confirm: "set_recovery_blueprint_enabled". Confirm with the user first.',
+        '**Live-impacting and immediate**: like the dashboard toggle, it switches the campaign without publishing it. The campaign runs its last published version, and unpublished edits stay unpublished. A campaign that has never been published cannot be switched on: publish it first with publish_recovery_blueprint, then enable it. Disabling stops the campaign from matching new failed payments right away (in-flight sequences continue — use stop_recovery_campaign for those); enabling puts it back in rotation. Blocked during an active A/B test and on the primary catch-all campaign. Requires confirm: "set_recovery_blueprint_enabled". Confirm with the user first.',
         '',
         ENABLE_READINESS_NOTE,
       ].join('\n'),
