@@ -2,6 +2,12 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- `set_recovery_blueprint_enabled` no longer publishes the campaign. It switches the campaign on or off, the campaign runs its last published version, and unpublished edits stay unpublished, as with the dashboard toggle. A campaign that has never been published cannot be switched on: the API answers 422, and the description tells the agent to publish it with `publish_recovery_blueprint` first. Switching on is also refused when an active email in the published version has no sender address.
+
 ## 2.5.0 - 2026-11-09
 
 ### Added
