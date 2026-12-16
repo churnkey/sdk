@@ -553,6 +553,21 @@ function stubConfigFetch(settings: Record<string, unknown>) {
   )
 }
 
+describe('last step', () => {
+  it('labels the decline as a cancel and cancels on click', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    render(<CancelFlow steps={[{ type: 'offer', offer: { type: 'pause', months: 2 } }]} onCancel={onCancel} />)
+    await user.click(screen.getByText('Cancel subscription'))
+    await waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
+  })
+
+  it('keeps the usual labels while a step follows', () => {
+    render(<CancelFlow steps={[{ type: 'feedback' }, { type: 'confirm' }]} />)
+    expect(screen.getByText('Continue')).toBeInTheDocument()
+  })
+})
+
 describe('CancelFlow i18n', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

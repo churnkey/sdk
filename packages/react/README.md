@@ -52,7 +52,7 @@ import '@churnkey/react/styles.css'
 />
 ```
 
-When a customer selects "Too expensive," the SDK shows the discount offer. If they accept, `handleDiscount` runs. If they decline all offers and confirm, `handleCancel` runs.
+When a customer selects "Too expensive," the SDK shows the discount offer. If they accept, `handleDiscount` runs. If they decline all offers and confirm, `handleCancel` runs. When no step follows the current one, moving on cancels, and the default UI labels that button as a cancel.
 
 ## Change the look
 

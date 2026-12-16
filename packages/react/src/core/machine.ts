@@ -451,6 +451,11 @@ export class CancelFlowMachine {
     return this.textLocale
   }
 
+  /** Whether `next()` / `decline()` on the current step cancels the subscription, because no step follows it. */
+  get cancelsOnNext(): boolean {
+    return this.state.step !== 'success' && !this.forwardStepId()
+  }
+
   /** Whether `back()` would move anywhere — false on the first step and on success. */
   get canGoBack(): boolean {
     if (this.state.step === 'success') return false
@@ -496,9 +501,8 @@ export class CancelFlowMachine {
     if (isPlainObject(result)) {
       this.customStepResults[this.state.step] = result
     }
-    const nextId = this.projectedNextStepId() ?? this.confirmFallbackId()
-    if (!nextId) return
-    this.transitionTo(nextId, { recordHistory: true })
+    if (this.state.step === 'success') return
+    this.advanceOrCancel()
   }
 
   back = (): void => {
@@ -555,8 +559,7 @@ export class CancelFlowMachine {
 
   decline = (): void => {
     this.markCurrentOfferDeclined()
-    const nextId = this.currentStep?.defaultNextStep ?? this.confirmFallbackId()
-    if (nextId) this.transitionTo(nextId, { recordHistory: true })
+    this.advanceOrCancel()
   }
 
   setFeedback = (text: string): void => {
@@ -702,10 +705,17 @@ export class CancelFlowMachine {
     return current.defaultNextStep
   }
 
-  // Forward navigation from a step with no next step goes to the confirm.
-  private confirmFallbackId(): string | undefined {
-    if (this.currentStep?.type === 'confirm') return undefined
-    return this.getStepConfig('confirm')?.guid
+  // With no step after this one, moving on cancels, as in the embed and the
+  // hosted flow. A success step is reached by outcome, never by navigation.
+  private forwardStepId(): string | undefined {
+    const nextId = this.projectedNextStepId()
+    return nextId && this.graph.stepMap[nextId]?.type !== 'success' ? nextId : undefined
+  }
+
+  private advanceOrCancel(): void {
+    const nextId = this.forwardStepId()
+    if (nextId) this.transitionTo(nextId, { recordHistory: true })
+    else if (!this.state.isProcessing) void this.cancel()
   }
 
   // Single entry point for step changes. All navigation flows through here so

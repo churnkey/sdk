@@ -13,35 +13,30 @@ describe('buildStepGraph', () => {
     expect(Object.keys(graph.stepMap)).toHaveLength(0)
   })
 
-  it('adds a confirm after the last step when the flow has none', () => {
-    const graph = buildStepGraph([{ type: 'offer', guid: 'o', offer: { type: 'pause', months: 2 } }], defaultOfferCopy)
-    expect(graph.orderedStepIds).toEqual(['o', 'synthetic-confirm'])
-    expect(graph.stepMap.o.defaultNextStep).toBe('synthetic-confirm')
-    expect(graph.stepMap['synthetic-confirm'].type).toBe('confirm')
-    expect(graph.stepMap['synthetic-confirm'].defaultPreviousStep).toBe('o')
-  })
-
-  it('puts the added confirm before a trailing success step', () => {
+  it('leaves out offer steps with no offer and surveys with no reasons', () => {
     const graph = buildStepGraph(
-      [
-        { type: 'survey', guid: 's', reasons: [{ id: 'r', label: 'R', offer: { type: 'pause', months: 1 } }] },
-        { type: 'success', guid: 'done' },
-      ],
+      [{ type: 'survey', reasons: [] }, { type: 'offer' } as Step, { type: 'feedback' }, { type: 'confirm' }],
       defaultOfferCopy,
     )
-    expect(graph.orderedStepIds).toEqual(['s', 'synthetic-confirm', 'done'])
-    // The survey's choice offer declines into the confirm too.
-    expect(graph.stepMap['s:offer:r'].defaultNextStep).toBe('synthetic-confirm')
+    // Generated ids keep their declared position.
+    expect(graph.orderedStepIds).toEqual(['step-2-feedback', 'step-3-confirm'])
+    expect(graph.stepMap['step-2-feedback'].defaultPreviousStep).toBeUndefined()
   })
 
-  it('leaves a declared confirm alone', () => {
-    const graph = buildStepGraph([{ type: 'confirm', guid: 'c' }], defaultOfferCopy)
-    expect(graph.orderedStepIds).toEqual(['c'])
+  it('returns an empty graph when no step has anything to show', () => {
+    const graph = buildStepGraph([{ type: 'survey', reasons: [] }, { type: 'offer' } as Step], defaultOfferCopy)
+    expect(graph.firstStepId).toBe('')
+  })
+
+  it('leaves the last step with no next step', () => {
+    const graph = buildStepGraph([{ type: 'offer', guid: 'o', offer: { type: 'pause', months: 2 } }], defaultOfferCopy)
+    expect(graph.orderedStepIds).toEqual(['o'])
+    expect(graph.stepMap.o.defaultNextStep).toBeUndefined()
   })
 
   it('links sequential steps via defaultNext/Previous pointers', () => {
     const steps: Step[] = [
-      { type: 'survey', guid: 's', reasons: [] },
+      { type: 'survey', guid: 's', reasons: [{ id: 'r', label: 'R' }] },
       { type: 'feedback', guid: 'f' },
       { type: 'confirm', guid: 'c' },
     ]
@@ -57,7 +52,7 @@ describe('buildStepGraph', () => {
   })
 
   it("generates guids for steps that don't provide them", () => {
-    const steps: Step[] = [{ type: 'survey', reasons: [] }, { type: 'confirm' }]
+    const steps: Step[] = [{ type: 'survey', reasons: [{ id: 'r', label: 'R' }] }, { type: 'confirm' }]
     const graph = buildStepGraph(steps, defaultOfferCopy)
     expect(graph.firstStepId).toMatch(/step-0-survey/)
     expect(Object.keys(graph.stepMap)).toHaveLength(2)

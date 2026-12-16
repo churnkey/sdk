@@ -2,6 +2,14 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect breaking changes in minor versions while we're pre-1.0.
 
+## Unreleased
+
+### Fixed
+
+- A flow no longer dead-ends when no step follows the current one, for example a blueprint that is only a pause offer. Declining the offer or moving on from the last step cancels the subscription, as the embed and the hosted cancel flow do, and the default UI labels that button with `confirm.cta` ("Cancel subscription"). `cancelsOnNext` on the machine says when this applies.
+- Offer steps with no offer and survey steps with no reasons are skipped instead of showing an empty step.
+- Token mode: a flow with no steps to show fails to load with `loadError` instead of rendering an empty survey.
+
 ## 0.12.0 - 2026-12-02
 
 ### Added

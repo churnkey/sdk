@@ -80,7 +80,8 @@ export function buildStepGraph(
 ): StepGraph {
   if (steps.length === 0) return EMPTY_GRAPH
 
-  const resolved = withTerminalConfirm(steps.map((step, i) => normalizeStep(step, i, defaultOfferCopy)))
+  const resolved = steps.flatMap((step, i) => (hasContent(step) ? [normalizeStep(step, i, defaultOfferCopy)] : []))
+  if (resolved.length === 0) return EMPTY_GRAPH
   linkNeighbors(resolved)
 
   const stepMap: Record<string, ResolvedStep> = {}
@@ -198,14 +199,12 @@ function normalizeStep(
   }
 }
 
-// Every flow ends in a confirm. Add one if missing, before any trailing success step.
-export const SYNTHETIC_CONFIRM_GUID = 'synthetic-confirm'
-
-function withTerminalConfirm(steps: ResolvedStep[]): ResolvedStep[] {
-  if (steps.some((s) => s.type === 'confirm')) return steps
-  let at = steps.length
-  while (at > 0 && steps[at - 1].type === 'success') at--
-  return [...steps.slice(0, at), { guid: SYNTHETIC_CONFIRM_GUID, type: 'confirm' }, ...steps.slice(at)]
+// An offer step with no offer or a survey with no reasons has nothing to show,
+// so it is left out, as the hosted flow skips it.
+function hasContent(step: Step): boolean {
+  if (step.type === 'offer') return Boolean((step as OfferStep).offer)
+  if (step.type === 'survey') return Boolean((step as SurveyStep).reasons?.length)
+  return true
 }
 
 function linkNeighbors(steps: ResolvedStep[]): void {
