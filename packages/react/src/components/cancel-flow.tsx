@@ -182,6 +182,16 @@ function FlowShell({ machine, state, appearance, classNames, components, customC
   )
 }
 
+// On the last step, moving on cancels, so the button says so.
+function withCancelLabel(messages: CancelFlowMessages, cancelAtPeriodEnd: boolean | null): CancelFlowMessages {
+  const label = selectTiming(messages.confirm.cta, cancelAtPeriodEnd)
+  return {
+    ...messages,
+    common: { ...messages.common, continue: label },
+    offer: { ...messages.offer, declineCta: label },
+  }
+}
+
 function StepRenderer({
   state,
   machine,
@@ -194,7 +204,7 @@ function StepRenderer({
   customComponents?: CustomComponents
 }) {
   const stepConfig = machine.currentStep
-  const messages = machine.messages
+  const messages = machine.cancelsOnNext ? withCancelLabel(machine.messages, state.cancelAtPeriodEnd) : machine.messages
   const locale = machine.locale
 
   switch (state.step) {

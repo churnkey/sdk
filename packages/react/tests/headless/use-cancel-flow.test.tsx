@@ -162,6 +162,16 @@ describe('useCancelFlow', () => {
     expect(typeof result.current.retry).toBe('function')
   })
 
+  it('fails the load when the flow has no steps to show', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...goodResponse, steps: [{ type: 'survey', guid: 's1', reasons: [] }] }),
+    } as Response)
+    const { result } = renderHook(() => useCancelFlow({ session: TOKEN }))
+    await waitFor(() => expect(result.current.loadError?.message).toMatch(/no steps/))
+    expect(result.current.isLoading).toBe(false)
+  })
+
   it('retry re-fetches the config and clears loadError on success', async () => {
     // First fetch fails, second succeeds. Verifies the loadError → retry →
     // recovered flow that the docs promise.

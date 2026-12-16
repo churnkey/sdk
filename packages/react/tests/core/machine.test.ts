@@ -756,7 +756,8 @@ describe('CancelFlowMachine', () => {
       expect(machine.getSnapshot().step).toBe('feedback')
     })
 
-    it('goes to the cancel confirmation when the last step is an offer (token mode)', () => {
+    it('cancels when the declined offer is the last step (token mode)', async () => {
+      const api = { cancelSubscription: vi.fn(async () => {}), createSession: vi.fn(async () => {}) }
       const machine = new CancelFlowMachine({ session: 'ck_placeholder' })
       machine.initializeFromConfig(
         sdkConfig({
@@ -773,26 +774,71 @@ describe('CancelFlowMachine', () => {
             },
           ],
         }),
-        { createSession: vi.fn(async () => {}) } as any,
+        api as any,
         { customerId: 'c', subscriptionId: 's' } as any,
       )
+      expect(machine.cancelsOnNext).toBe(true)
       machine.decline()
-      expect(machine.getSnapshot().step).toBe('confirm')
-      machine.back()
-      expect(machine.getSnapshot().step).toBe('offer')
+      await vi.waitFor(() => expect(machine.getSnapshot().outcome).toBe('cancelled'))
+      expect(api.cancelSubscription).toHaveBeenCalledOnce()
     })
 
-    it('goes to the confirm from an offer declared after it', () => {
+    it('cancels when a choice offer on a last survey is declined', async () => {
+      const onCancel = vi.fn()
       const machine = new CancelFlowMachine({
-        steps: [
-          { type: 'confirm', guid: 'c' },
-          { type: 'offer', guid: 'o', offer: { type: 'pause', months: 1 } },
-        ],
+        steps: [{ type: 'survey', reasons: [{ id: 'r', label: 'R', offer: { type: 'pause', months: 1 } }] }],
+        onCancel,
       })
-      machine.next() // confirm -> offer
+      machine.selectReason('r')
+      expect(machine.cancelsOnNext).toBe(false)
+      machine.next() // -> choice offer
       expect(machine.getSnapshot().step).toBe('offer')
       machine.decline()
-      expect(machine.getSnapshot().currentStepId).toBe('c')
+      await vi.waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
+    })
+  })
+
+  describe('last step', () => {
+    it.each([
+      ['feedback', [{ type: 'feedback' as const }]],
+      ['survey', [{ type: 'survey' as const, reasons: [{ id: 'r', label: 'R' }] }]],
+      ['custom', [{ type: 'my-step' }]],
+    ])('next() on a last %s step cancels', async (_name, steps) => {
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({ steps: steps as any, onCancel })
+      machine.selectReason('r')
+      expect(machine.cancelsOnNext).toBe(true)
+      machine.next()
+      await vi.waitFor(() => expect(machine.getSnapshot().outcome).toBe('cancelled'))
+      expect(onCancel).toHaveBeenCalledOnce()
+    })
+
+    it('treats a declared success step as the end, not a step to move to', async () => {
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({ steps: [{ type: 'feedback' }, { type: 'success' }], onCancel })
+      expect(machine.cancelsOnNext).toBe(true)
+      machine.next()
+      await vi.waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
+      expect(machine.getSnapshot().outcome).toBe('cancelled')
+    })
+
+    it('cancels once when moving on is pressed twice', async () => {
+      const handleCancel = vi.fn(async () => {})
+      const machine = new CancelFlowMachine({ steps: [{ type: 'feedback' }], handleCancel })
+      machine.next()
+      machine.next()
+      await vi.waitFor(() => expect(machine.getSnapshot().outcome).toBe('cancelled'))
+      expect(handleCancel).toHaveBeenCalledOnce()
+    })
+
+    it('does not cancel from a step that has one after it', () => {
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({ ...baseConfig, onCancel })
+      machine.selectReason('missing')
+      expect(machine.cancelsOnNext).toBe(false)
+      machine.next()
+      expect(machine.getSnapshot().step).toBe('feedback')
+      expect(onCancel).not.toHaveBeenCalled()
     })
   })
 

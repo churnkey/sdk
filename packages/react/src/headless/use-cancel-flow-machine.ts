@@ -149,6 +149,8 @@ export function useCancelFlowMachine(config: FlowConfig): CancelFlowMachineHandl
         if (cancelled) return
         if (!explicitLocale && sdkConfig.language) machine.setLocale(sdkConfig.language, messages)
         machine.initializeFromConfig(sdkConfig, api, creds)
+        // Nothing to show: fail the load, as the hosted flow does, rather than render an empty step.
+        if (machine.totalSteps === 0) throw new Error('Cancel flow unavailable: the flow has no steps to show')
         setIsLoading(false)
       })
       .catch((err) => {
