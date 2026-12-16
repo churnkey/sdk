@@ -755,6 +755,45 @@ describe('CancelFlowMachine', () => {
       machine.decline()
       expect(machine.getSnapshot().step).toBe('feedback')
     })
+
+    it('goes to the cancel confirmation when the last step is an offer (token mode)', () => {
+      const machine = new CancelFlowMachine({ session: 'ck_placeholder' })
+      machine.initializeFromConfig(
+        sdkConfig({
+          steps: [
+            {
+              guid: 'pause',
+              type: 'offer',
+              offer: {
+                type: 'pause',
+                months: 2,
+                copy: { headline: 'Pause', body: '', cta: 'Pause', declineCta: 'No thanks' },
+                decisionId: 'd1',
+              } as SdkOffer,
+            },
+          ],
+        }),
+        { createSession: vi.fn(async () => {}) } as any,
+        { customerId: 'c', subscriptionId: 's' } as any,
+      )
+      machine.decline()
+      expect(machine.getSnapshot().step).toBe('confirm')
+      machine.back()
+      expect(machine.getSnapshot().step).toBe('offer')
+    })
+
+    it('goes to the confirm from an offer declared after it', () => {
+      const machine = new CancelFlowMachine({
+        steps: [
+          { type: 'confirm', guid: 'c' },
+          { type: 'offer', guid: 'o', offer: { type: 'pause', months: 1 } },
+        ],
+      })
+      machine.next() // confirm -> offer
+      expect(machine.getSnapshot().step).toBe('offer')
+      machine.decline()
+      expect(machine.getSnapshot().currentStepId).toBe('c')
+    })
   })
 
   describe('cancel', () => {
