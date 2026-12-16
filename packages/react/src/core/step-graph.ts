@@ -80,7 +80,7 @@ export function buildStepGraph(
 ): StepGraph {
   if (steps.length === 0) return EMPTY_GRAPH
 
-  const resolved = steps.map((step, i) => normalizeStep(step, i, defaultOfferCopy))
+  const resolved = withTerminalConfirm(steps.map((step, i) => normalizeStep(step, i, defaultOfferCopy)))
   linkNeighbors(resolved)
 
   const stepMap: Record<string, ResolvedStep> = {}
@@ -196,6 +196,16 @@ function normalizeStep(
       }
     }
   }
+}
+
+// Every flow ends in a confirm. Add one if missing, before any trailing success step.
+export const SYNTHETIC_CONFIRM_GUID = 'synthetic-confirm'
+
+function withTerminalConfirm(steps: ResolvedStep[]): ResolvedStep[] {
+  if (steps.some((s) => s.type === 'confirm')) return steps
+  let at = steps.length
+  while (at > 0 && steps[at - 1].type === 'success') at--
+  return [...steps.slice(0, at), { guid: SYNTHETIC_CONFIRM_GUID, type: 'confirm' }, ...steps.slice(at)]
 }
 
 function linkNeighbors(steps: ResolvedStep[]): void {

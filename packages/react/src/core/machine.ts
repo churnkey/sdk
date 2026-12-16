@@ -496,7 +496,7 @@ export class CancelFlowMachine {
     if (isPlainObject(result)) {
       this.customStepResults[this.state.step] = result
     }
-    const nextId = this.projectedNextStepId()
+    const nextId = this.projectedNextStepId() ?? this.confirmFallbackId()
     if (!nextId) return
     this.transitionTo(nextId, { recordHistory: true })
   }
@@ -555,7 +555,7 @@ export class CancelFlowMachine {
 
   decline = (): void => {
     this.markCurrentOfferDeclined()
-    const nextId = this.currentStep?.defaultNextStep
+    const nextId = this.currentStep?.defaultNextStep ?? this.confirmFallbackId()
     if (nextId) this.transitionTo(nextId, { recordHistory: true })
   }
 
@@ -700,6 +700,12 @@ export class CancelFlowMachine {
       if (override) return override
     }
     return current.defaultNextStep
+  }
+
+  // Forward navigation from a step with no next step goes to the confirm.
+  private confirmFallbackId(): string | undefined {
+    if (this.currentStep?.type === 'confirm') return undefined
+    return this.getStepConfig('confirm')?.guid
   }
 
   // Single entry point for step changes. All navigation flows through here so
