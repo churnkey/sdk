@@ -1408,6 +1408,147 @@ describe('CancelFlowMachine', () => {
     })
   })
 
+  describe('skipToCancel', () => {
+    const skipSteps = [
+      {
+        type: 'survey' as const,
+        reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats', data: {} } }],
+      },
+      { type: 'feedback' as const },
+      { type: 'confirm' as const },
+    ]
+
+    it('declines the custom offer and goes straight to confirm', () => {
+      const machine = new CancelFlowMachine({ steps: skipSteps })
+      machine.selectReason('seats')
+      machine.next() // -> offer
+      expect(machine.getSnapshot().step).toBe('offer')
+
+      void machine.skipToCancel()
+      expect(machine.getSnapshot().step).toBe('confirm')
+    })
+
+    it('back from confirm returns to the offer', () => {
+      const machine = new CancelFlowMachine({ steps: skipSteps })
+      machine.selectReason('seats')
+      machine.next()
+      void machine.skipToCancel()
+      machine.back()
+      expect(machine.getSnapshot().step).toBe('offer')
+    })
+
+    it('records the offer as declined and usedClickToCancel when the customer cancels', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }))
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({
+        appId: 'app_test',
+        customer: { id: 'cus_123' },
+        steps: skipSteps,
+        onCancel,
+      })
+      machine.selectReason('seats')
+      machine.next()
+      await machine.skipToCancel()
+      await machine.cancel()
+
+      expect(onCancel).toHaveBeenCalled()
+      expect(machine.getSnapshot().outcome).toBe('cancelled')
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)
+      expect(body.canceled).toBe(true)
+      expect(body.usedClickToCancel).toBe(true)
+      expect(body.presentedOffers).toHaveLength(1)
+      expect(body.presentedOffers[0].accepted).toBe(false)
+      expect(body.presentedOffers[0].declinedAt).toEqual(expect.any(String))
+      fetchSpy.mockRestore()
+    })
+
+    it('does not record usedClickToCancel once the customer goes back', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }))
+      const machine = new CancelFlowMachine({
+        appId: 'app_test',
+        customer: { id: 'cus_123' },
+        steps: skipSteps,
+      })
+      machine.selectReason('seats')
+      machine.next()
+      await machine.skipToCancel()
+      machine.back() // -> offer
+      machine.decline() // -> feedback
+      machine.next() // -> confirm
+      await machine.cancel()
+
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)
+      expect(body.canceled).toBe(true)
+      expect(body.usedClickToCancel).toBeUndefined()
+      fetchSpy.mockRestore()
+    })
+
+    it('records usedClickToCancel in token mode', async () => {
+      const mockApi = {
+        cancelSubscription: vi.fn(async () => {}),
+        createSession: vi.fn(async () => {}),
+      }
+      const machine = new CancelFlowMachine({
+        session: 'ck_placeholder',
+        steps: [
+          { type: 'survey', reasons: [{ id: 'r1', label: 'Missing features' }] },
+          { type: 'feedback' },
+          { type: 'confirm' },
+        ],
+      })
+      machine.initializeFromConfig(sdkConfig(), mockApi as any, {
+        appId: 'a',
+        customerId: 'c',
+        authHash: 'h',
+        mode: 'live' as const,
+        issuedAt: 0,
+      })
+      machine.selectReason('r1')
+      await machine.skipToCancel()
+      expect(machine.getSnapshot().step).toBe('confirm')
+      await machine.cancel()
+
+      expect(mockApi.cancelSubscription).toHaveBeenCalled()
+      const payload = (mockApi.createSession.mock.calls as unknown as [SessionPayload][])[0][0]
+      expect(payload.canceled).toBe(true)
+      expect(payload.usedClickToCancel).toBe(true)
+    })
+
+    it('cancels right away when the flow has no confirm step', async () => {
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({
+        steps: [
+          {
+            type: 'survey' as const,
+            reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats', data: {} } }],
+          },
+        ],
+        onCancel,
+      })
+      machine.selectReason('seats')
+      machine.next()
+      await machine.skipToCancel()
+
+      expect(onCancel).toHaveBeenCalled()
+      expect(machine.getSnapshot().step).toBe('success')
+      expect(machine.getSnapshot().outcome).toBe('cancelled')
+    })
+
+    it('does nothing once the flow has ended', async () => {
+      const onCancel = vi.fn()
+      const machine = new CancelFlowMachine({ steps: skipSteps, onCancel })
+      machine.selectReason('seats')
+      machine.next()
+      await machine.accept()
+      expect(machine.getSnapshot().step).toBe('success')
+
+      await machine.skipToCancel()
+      expect(machine.getSnapshot().step).toBe('success')
+      expect(machine.getSnapshot().outcome).toBe('saved')
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+  })
+
   describe('analytics mode (appId + customer)', () => {
     it('records session with only appId and customer.id (no subscriptions)', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }))

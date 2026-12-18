@@ -2,6 +2,12 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect breaking changes in minor versions while we're pre-1.0.
 
+## Unreleased
+
+### Added
+
+- `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it declines the offer and goes straight to the confirm step, skipping the rest of the flow, or cancels right away if the flow has no confirm step. A cancel after it is recorded with `usedClickToCancel: true`; going back from the confirm step clears that. The same action is `skipToCancel()` on `CancelFlowMachine`.
+
 ## 0.12.0 - 2026-12-02
 
 ### Added

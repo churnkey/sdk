@@ -501,6 +501,12 @@ export interface CustomOfferProps {
   subscriptions: DirectSubscription[]
   onAccept: (result?: Record<string, unknown>) => Promise<void>
   onDecline: () => void
+  /**
+   * Decline this offer and go straight to the confirm step, skipping the rest
+   * of the flow. With no confirm step it cancels right away. `<CancelFlow>`
+   * always passes it; a UI built on `useCancelFlow` may leave it out.
+   */
+  onSkipToCancel?: () => Promise<void>
   isProcessing: boolean
   /** Resolved message catalog, in the language the chrome renders in. Fall back to `defaultMessages` when absent. */
   messages?: CancelFlowMessages

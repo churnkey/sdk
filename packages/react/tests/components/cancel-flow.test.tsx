@@ -287,6 +287,36 @@ describe('CancelFlow', () => {
     )
   })
 
+  it('lets a custom offer skip the rest of the flow and go straight to confirm', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    render(
+      <CancelFlow
+        steps={[
+          { type: 'survey', reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats' } }] },
+          { type: 'feedback', title: 'Any feedback?' },
+          { type: 'confirm', title: 'Confirm cancellation' },
+        ]}
+        onCancel={onCancel}
+        customComponents={{
+          'change-seats': ({ onSkipToCancel }: CustomOfferProps) => (
+            <button type="button" data-testid="skip" onClick={() => onSkipToCancel?.()}>
+              Cancel now and skip the rest
+            </button>
+          ),
+        }}
+      />,
+    )
+
+    await user.click(screen.getByText('Too many seats'))
+    await user.click(screen.getByText('Continue'))
+    await user.click(screen.getByTestId('skip'))
+
+    expect(await screen.findByText('Confirm cancellation')).toBeInTheDocument()
+    expect(screen.queryByText('Any feedback?')).not.toBeInTheDocument()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
   it('hands custom offers the resolved messages and the chrome language', async () => {
     const user = userEvent.setup()
     render(
