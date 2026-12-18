@@ -502,9 +502,10 @@ export interface CustomOfferProps {
   onAccept: (result?: Record<string, unknown>) => Promise<void>
   onDecline: () => void
   /**
-   * Decline this offer and go straight to the confirm step, skipping the rest
-   * of the flow. With no confirm step it cancels right away. `<CancelFlow>`
-   * always passes it; a UI built on `useCancelFlow` may leave it out.
+   * Cancel right away, skipping the rest of the flow and the confirm step,
+   * like the click-to-cancel button in the embed. The session records
+   * `usedClickToCancel`. `<CancelFlow>` always passes it; a UI built on
+   * `useCancelFlow` may leave it out.
    */
   onSkipToCancel?: () => Promise<void>
   isProcessing: boolean

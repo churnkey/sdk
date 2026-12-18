@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect 
 
 ### Added
 
-- `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it declines the offer and goes straight to the confirm step, skipping the rest of the flow, or cancels right away if the flow has no confirm step. A cancel after it is recorded with `usedClickToCancel: true`; going back from the confirm step clears that. The same action is `skipToCancel()` on `CancelFlowMachine`.
+- `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed and the hosted cancel flow. The session is recorded with `usedClickToCancel: true`. The same action is `skipToCancel()` on `CancelFlowMachine`.
 
 ## 0.12.0 - 2026-12-02
 

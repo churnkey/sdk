@@ -138,7 +138,7 @@ The step system is open. Use any string as a step type, then register a componen
 
 Custom steps navigate like built-in ones. Custom offers appear when a matching reason is selected. Whatever you pass to `onNext(result)` or `onAccept(result)` shows up on `offer.result` in your `onAccept` handler, and is recorded with the session for analytics (as `customStepResults[stepType]` for steps, `acceptedOffer.customOfferResult` for offers).
 
-A custom offer also gets `onSkipToCancel`, for a "cancel now" link that skips the rest of the flow. It declines the offer and goes straight to the confirm step, or cancels right away if the flow has no confirm step. When the customer then cancels, the session is recorded with `usedClickToCancel`.
+A custom offer also gets `onSkipToCancel`, for a "cancel now" link. It cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed, and the session is recorded with `usedClickToCancel`.
 
 ## Prebuilt custom-offer components
 

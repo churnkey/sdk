@@ -339,8 +339,8 @@ export class CancelFlowMachine {
   private stepsViewed: StepViewed[] = []
   private presentedOffers: PresentedOffer[] = []
   private customStepResults: Record<string, unknown> = {}
-  // Set by skipToCancel; recorded as usedClickToCancel if the customer then cancels.
-  private skippedToCancel = false
+  // True only while skipToCancel's cancel runs; recorded as usedClickToCancel.
+  private clickToCancel = false
   private configMode: Mode = 'live'
   private i18nConfig: I18nConfig | undefined
   // Starts as the explicit `i18n.locale` or English; the hook settles it once
@@ -504,9 +504,6 @@ export class CancelFlowMachine {
   }
 
   back = (): void => {
-    // Going back from where skipToCancel landed puts the customer on the
-    // regular path again.
-    this.skippedToCancel = false
     const popped = this.history.pop()
     if (popped) {
       this.transitionTo(popped)
@@ -565,26 +562,19 @@ export class CancelFlowMachine {
   }
 
   /**
-   * Leave the rest of the flow: decline the offer on screen, if any, and go
-   * straight to the confirm step. A flow with no confirm step cancels right
-   * away. If the customer then cancels, the session records usedClickToCancel.
+   * Cancel right away from any step, skipping the rest of the flow and the
+   * confirm step, like the click-to-cancel button in the embed and the hosted
+   * flow. The session records usedClickToCancel. As there, the offer on
+   * screen is left as presented, not declined.
    */
   skipToCancel = async (): Promise<void> => {
     if (this.state.step === 'success' || this.state.isProcessing) return
-    const declined = this.state.step === 'offer' ? this.markCurrentOfferDeclined() : undefined
-    this.skippedToCancel = true
-    const confirm = this.getStepConfig('confirm')
-    if (!confirm) {
+    this.clickToCancel = true
+    try {
       await this.cancel()
-      // A failed cancel leaves the customer on the offer, free to accept it or
-      // cancel another way, so the skip leaves nothing behind.
-      if (this.state.outcome !== 'cancelled') {
-        this.skippedToCancel = false
-        if (declined) delete declined.declinedAt
-      }
-      return
+    } finally {
+      this.clickToCancel = false
     }
-    if (this.state.currentStepId !== confirm.guid) this.transitionTo(confirm.guid, { recordHistory: true })
   }
 
   setFeedback = (text: string): void => {
@@ -785,12 +775,10 @@ export class CancelFlowMachine {
     last.acceptedAt = new Date().toISOString()
   }
 
-  // Returns the offer it marked, if any.
-  private markCurrentOfferDeclined(): PresentedOffer | undefined {
+  private markCurrentOfferDeclined(): void {
     const last = this.presentedOffers[this.presentedOffers.length - 1]
-    if (!last || last.acceptedAt || last.declinedAt) return undefined
+    if (!last || last.acceptedAt || last.declinedAt) return
     last.declinedAt = new Date().toISOString()
-    return last
   }
 
   private notify(): void {
@@ -1046,7 +1034,7 @@ export class CancelFlowMachine {
 
     const payload = this.buildBasePayload()
     payload.canceled = outcome === 'cancelled'
-    if (payload.canceled && this.skippedToCancel) payload.usedClickToCancel = true
+    if (payload.canceled && this.clickToCancel) payload.usedClickToCancel = true
 
     if (outcome === 'saved' && acceptedOffer) {
       payload.acceptedOffer = toAcceptedOfferPayload(acceptedOffer, result)
