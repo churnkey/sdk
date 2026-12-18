@@ -393,6 +393,61 @@ describe('CancelFlowMachine', () => {
     })
   })
 
+  describe('server attributes in token mode', () => {
+    const creds = { appId: 'a', customerId: 'c', authHash: 'h', mode: 'live' as const, issuedAt: 0 }
+    const letter = {
+      guid: 'letter',
+      type: 'offer' as const,
+      title: 'After {{SUBSCRIPTION_AGE|a while}}',
+      offer: {
+        type: 'letter',
+        decisionId: 'o_1',
+        data: { headline: 'We kept {{CHURNKEY.TOTAL_KEPT|revenue}} for {{CUSTOMER_NAME.FIRST|you}}' },
+        copy: { headline: '', body: '', cta: 'Stay', declineCta: 'Continue' },
+      } as unknown as SdkOffer,
+    }
+
+    it('merges them into copy and custom offer data, and lays them out on state', () => {
+      const machine = new CancelFlowMachine({ session: 'ck_placeholder', customerAttributes: { SEATS: 3 } })
+      machine.initializeFromConfig(
+        sdkConfig({
+          customer: { id: 'c', name: 'Ana' },
+          steps: [letter, { guid: 'confirm', type: 'confirm' }],
+          attributes: {
+            SUBSCRIPTION_AGE: '2 years',
+            'CHURNKEY.TOTAL_KEPT': '$1,500',
+            'CHURNKEY.TOTAL_KEPT_USD': 1500,
+            SEATS: 1,
+          },
+        }),
+        {} as any,
+        creds,
+      )
+
+      expect(machine.currentOffer?.type).toBe('letter')
+      expect((machine.currentOffer as { data?: unknown }).data).toEqual({ headline: 'We kept $1,500 for Ana' })
+      expect(machine.getSnapshot().attributes).toMatchObject({
+        SUBSCRIPTION_AGE: '2 years',
+        'CHURNKEY.TOTAL_KEPT_USD': 1500,
+        'CUSTOMER_NAME.FIRST': 'Ana',
+        // The host page's own attributes win.
+        SEATS: 3,
+      })
+    })
+
+    it('falls back where the server sends none', () => {
+      const machine = new CancelFlowMachine({ session: 'ck_placeholder' })
+      machine.initializeFromConfig(
+        sdkConfig({ steps: [letter, { guid: 'confirm', type: 'confirm' }] }),
+        {} as any,
+        creds,
+      )
+
+      expect((machine.currentOffer as { data?: unknown }).data).toEqual({ headline: 'We kept revenue for you' })
+      expect(machine.getSnapshot().attributes).toEqual({})
+    })
+  })
+
   describe('pause and plan change in token mode', () => {
     const creds = { appId: 'a', customerId: 'c', authHash: 'h', mode: 'live' as const, issuedAt: 0 }
     const plan = (id: string, value: number) => ({ id, amount: { value, currency: 'usd' } })

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { applyMergeFields, applyMergeFieldsToSteps, buildMergeAttrs } from '../../src/core/merge-fields'
+import {
+  applyMergeFields,
+  applyMergeFieldsToSteps,
+  buildAttributes,
+  buildMergeAttrs,
+} from '../../src/core/merge-fields'
 import type { Step } from '../../src/core/types'
 
 describe('applyMergeFields', () => {
@@ -155,5 +160,120 @@ describe('applyMergeFieldsToSteps', () => {
     // SuccessStep titles aren't merge-substituted today (rendered via outcome
     // branching at render time). Verify the helper is a no-op for this type.
     expect((out as { savedTitle: string }).savedTitle).toBe('Welcome {{CUSTOMER_NAME.FIRST|}}!')
+  })
+})
+
+describe('server attributes', () => {
+  const customer = { id: 'cus_1', name: 'Jane', email: 'jane@acme.com', metadata: { PLAN: 'team' } }
+
+  it('sit under the customer fields, metadata and customerAttributes', () => {
+    const attrs = buildMergeAttrs(
+      customer,
+      { SEATS: 3 },
+      { SUBSCRIPTION_AGE: '2 years', CUSTOMER_EMAIL: 'old@acme.com', PLAN: 'free', SEATS: 1 },
+    )
+    expect(attrs).toEqual({
+      SUBSCRIPTION_AGE: '2 years',
+      CUSTOMER_NAME: 'Jane',
+      'CUSTOMER_NAME.FIRST': 'Jane',
+      CUSTOMER_EMAIL: 'jane@acme.com',
+      PLAN: 'team',
+      SEATS: '3',
+    })
+  })
+
+  it('keep their types for components, and read as strings in copy', () => {
+    expect(buildAttributes(null, null, { KEPT_USD: 1500, STAYED: ['ana', 'bo'] })).toEqual({
+      KEPT_USD: 1500,
+      STAYED: ['ana', 'bo'],
+    })
+    expect(buildMergeAttrs(null, null, { KEPT_USD: 1500, STAYED: ['ana', 'bo'] })).toEqual({
+      KEPT_USD: '1500',
+      STAYED: 'ana, bo',
+    })
+  })
+
+  it('merge into step copy', () => {
+    const [step] = applyMergeFieldsToSteps(
+      [{ type: 'feedback', title: 'After {{SUBSCRIPTION_AGE|a while}} with us' }],
+      customer,
+      null,
+      { SUBSCRIPTION_AGE: '2 years' },
+    )
+    expect((step as Extract<Step, { type: 'feedback' }>).title).toBe('After 2 years with us')
+  })
+})
+
+describe('custom offer data', () => {
+  const attrs = { SUBSCRIPTION_PRICE: '$49.00 / month', 'CHURNKEY.TOTAL_KEPT': '$1,500' }
+  const offerStep = (offer: Record<string, unknown>): Step[] => [{ type: 'offer', offer: offer as never }]
+  const offerOf = (steps: Step[]) =>
+    (steps[0] as Extract<Step, { type: 'offer' }>).offer as unknown as Record<string, unknown>
+
+  it('merges every string in data, at any depth, and leaves other values alone', () => {
+    const out = offerOf(
+      applyMergeFieldsToSteps(
+        offerStep({
+          type: 'letter',
+          data: {
+            headline: 'We kept {{CHURNKEY.TOTAL_KEPT|revenue}} for you',
+            rows: [{ label: 'Plan', value: '{{SUBSCRIPTION_PRICE|}}' }, 'Missing: {{NOPE|none}}'],
+            months: 3,
+            show: true,
+          },
+          copy: { headline: 'Before you go', body: '', cta: 'Stay', declineCta: 'Continue' },
+        }),
+        null,
+        null,
+        attrs,
+      ),
+    )
+    expect(out.data).toEqual({
+      headline: 'We kept $1,500 for you',
+      rows: [{ label: 'Plan', value: '$49.00 / month' }, 'Missing: none'],
+      months: 3,
+      show: true,
+    })
+    expect((out.copy as { headline: string }).headline).toBe('Before you go')
+  })
+
+  it('merges data on a custom offer that has no copy', () => {
+    const out = offerOf(
+      applyMergeFieldsToSteps(
+        offerStep({ type: 'letter', data: { line: '{{SUBSCRIPTION_PRICE|}}' } }),
+        null,
+        null,
+        attrs,
+      ),
+    )
+    expect(out.data).toEqual({ line: '$49.00 / month' })
+  })
+
+  it('merges an offer attached to a survey reason, copy and data', () => {
+    const steps: Step[] = [
+      {
+        type: 'survey',
+        reasons: [
+          {
+            id: 'r1',
+            label: 'Too expensive',
+            offer: {
+              type: 'letter',
+              data: { line: '{{SUBSCRIPTION_PRICE|}}' },
+              copy: { headline: 'You pay {{SUBSCRIPTION_PRICE|}}', body: '', cta: 'Stay', declineCta: 'Continue' },
+            } as never,
+          },
+        ],
+      },
+    ]
+    const [survey] = applyMergeFieldsToSteps(steps, null, null, attrs)
+    const offer = (survey as Extract<Step, { type: 'survey' }>).reasons[0].offer as unknown as Record<string, unknown>
+    expect(offer.data).toEqual({ line: '$49.00 / month' })
+    expect((offer.copy as { headline: string }).headline).toBe('You pay $49.00 / month')
+  })
+
+  it('leaves built-in offers as they were', () => {
+    const offer = { type: 'pause', months: 2 }
+    expect(offerOf(applyMergeFieldsToSteps(offerStep(offer), null, null, attrs))).toBe(offer)
   })
 })

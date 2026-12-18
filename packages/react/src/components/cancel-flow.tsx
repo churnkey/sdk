@@ -246,6 +246,7 @@ function StepRenderer({
             offer={offer}
             customer={state.customer}
             subscriptions={state.subscriptions}
+            attributes={state.attributes}
             onAccept={machine.accept}
             onDecline={machine.decline}
             onSkipToCancel={machine.skipToCancel}
@@ -384,6 +385,7 @@ function StepRenderer({
           }}
           customer={state.customer}
           subscriptions={state.subscriptions}
+          attributes={state.attributes}
           onNext={machine.next}
           onBack={machine.back}
           cancelsOnNext={machine.cancelsOnNext}

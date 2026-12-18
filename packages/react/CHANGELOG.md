@@ -6,6 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect 
 
 ### Added
 
+- Token mode: merge fields resolve against the config's new `attributes`, what Churnkey knows about the customer, such as `SUBSCRIPTION_PRICE`, `SUBSCRIPTION_AGE`, `SUBSCRIPTION_START_DATE` and `SUBSCRIPTION_STATUS`, the fields the dashboard's builder offers. They are the lowest layer: the customer's name, email and metadata, then `customerAttributes`, win key conflicts, as in the embed.
+- Custom offers: every string in `offer.data`, at any depth, now gets its merge fields substituted, like the offer's copy.
+- `attributes` on `FlowState`, `CustomOfferProps` and `CustomStepProps`: every value merge fields resolve against, in its own type, so a component can format a figure itself.
 - `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed and the hosted cancel flow. The session is recorded with `usedClickToCancel: true`. The same action is `skipToCancel()` on `CancelFlowMachine`.
 
 ### Changed
@@ -15,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect 
 
 ### Fixed
 
+- An offer attached to a survey reason gets its copy merged, where before its `{{FIELD|fallback}}` placeholders showed as typed.
+- A list value in `customerAttributes` or metadata reads as its items joined by a comma and a space in merged copy.
 - Offer steps with no offer and survey steps with no reasons are skipped instead of showing an empty step.
 - Token mode: a flow with no steps to show, or only a success step, fails to load with `loadError` instead of rendering an empty survey or a cancelled screen.
 

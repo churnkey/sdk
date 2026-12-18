@@ -487,6 +487,8 @@ export interface CustomStepProps {
   step: CustomStepConfig
   customer: DirectCustomer | null
   subscriptions: DirectSubscription[]
+  /** The values merge fields resolve against, in their own types. See `FlowState.attributes`. */
+  attributes?: Record<string, unknown>
   onNext: (result?: Record<string, unknown>) => void
   onBack: () => void
   /** True when no step follows this one, so moving on cancels the subscription. Label the button as a cancel. */
@@ -501,6 +503,12 @@ export interface CustomOfferProps {
   offer: OfferDecision
   customer: DirectCustomer | null
   subscriptions: DirectSubscription[]
+  /**
+   * The values merge fields resolve against, in their own types, so the
+   * component can format a figure itself. String values in `offer.data` are
+   * already merged. See `FlowState.attributes`.
+   */
+  attributes?: Record<string, unknown>
   onAccept: (result?: Record<string, unknown>) => Promise<void>
   onDecline: () => void
   /**
@@ -714,6 +722,13 @@ export interface FlowState {
   error: Error | null
   customer: DirectCustomer | null
   subscriptions: DirectSubscription[]
+  /**
+   * Every value merge fields resolve against, in their own types: in token
+   * mode the server's attributes, then the customer's name, email and
+   * metadata, then `customerAttributes`, each layer winning key conflicts.
+   * Read it to format a figure yourself rather than through `{{FIELD|…}}`.
+   */
+  attributes: Record<string, unknown>
   /**
    * Effective cancel timing for this flow: the server-resolved value per
    * blueprint (token mode), else the developer's `cancelAtPeriodEnd`

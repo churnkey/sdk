@@ -28,6 +28,13 @@ export interface SdkConfig {
   language?: string
   /** Bandit key used for auto-optimization, if it ran. */
   autoOptimizationKey?: string
+  /**
+   * Merge field values from what Churnkey knows about the customer, such as
+   * `SUBSCRIPTION_PRICE` and `SUBSCRIPTION_AGE`. The lowest layer: the
+   * customer's own fields and metadata, then `customerAttributes`, win key
+   * conflicts. Absent when the server has none.
+   */
+  attributes?: Record<string, string | number | string[]>
 }
 
 export interface SdkSettings {

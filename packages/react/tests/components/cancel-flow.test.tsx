@@ -287,6 +287,44 @@ describe('CancelFlow', () => {
     )
   })
 
+  it('gives a custom offer its merged data and the attributes behind it', async () => {
+    const user = userEvent.setup()
+    render(
+      <CancelFlow
+        customer={{ id: 'cus_1', name: 'Ana' }}
+        customerAttributes={{ SEATS: 3 }}
+        steps={[
+          {
+            type: 'survey',
+            reasons: [
+              {
+                id: 'seats',
+                label: 'Too many seats',
+                offer: {
+                  type: 'change-seats',
+                  data: { headline: 'Keep {{SEATS|your}} seats, {{CUSTOMER_NAME.FIRST|friend}}' },
+                },
+              },
+            ],
+          },
+          { type: 'confirm', title: 'Confirm cancellation' },
+        ]}
+        onCancel={vi.fn().mockResolvedValue(undefined)}
+        customComponents={{
+          'change-seats': ({ offer, attributes }: CustomOfferProps) => (
+            <div data-testid="custom-offer">
+              {(offer as { data?: { headline?: string } }).data?.headline} | {typeof attributes?.SEATS}
+            </div>
+          ),
+        }}
+      />,
+    )
+
+    await user.click(screen.getByText('Too many seats'))
+    await user.click(screen.getByText('Continue'))
+    expect(screen.getByTestId('custom-offer')).toHaveTextContent('Keep 3 seats, Ana | number')
+  })
+
   it('lets a custom offer cancel right away, skipping the rest of the flow and confirm', async () => {
     const user = userEvent.setup()
     const onCancel = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)

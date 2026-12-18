@@ -14,7 +14,7 @@ import type {
 } from './api'
 import { AnalyticsClient, directDataToSessionCustomer, toApiMode } from './api'
 import type { SdkConfig } from './api-types'
-import { applyMergeFieldsToSteps } from './merge-fields'
+import { applyMergeFieldsToSteps, buildAttributes } from './merge-fields'
 import { buildMessages, type CancelFlowMessages, catalogLocale, type I18nConfig, type MessagesPatch } from './messages'
 import { buildStepGraph, type ResolvedStep, type StepGraph } from './step-graph'
 import type { SessionCredentials } from './token'
@@ -637,7 +637,7 @@ export class CancelFlowMachine {
     this.blueprintId = result.blueprintId
 
     const merged = this.localSteps ? mergeLocalSteps(result.steps, this.localSteps) : result.steps
-    const steps = applyMergeFieldsToSteps(merged, config.customer ?? null, this.customerAttributes)
+    const steps = applyMergeFieldsToSteps(merged, config.customer ?? null, this.customerAttributes, config.attributes)
     this.graph = buildStepGraph(withoutLeftOutPairs(steps, this.callbacks, true), this.offerCopy)
 
     this.state = this.buildInitialState(config.customer ?? null, config.subscriptions ?? [])
@@ -708,6 +708,7 @@ export class CancelFlowMachine {
       error: null,
       customer,
       subscriptions,
+      attributes: buildAttributes(customer, this.customerAttributes, this.config?.attributes),
       cancelAtPeriodEnd: this.config?.settings.cancelAtPeriodEnd ?? this.localCancelAtPeriodEnd,
       planChangeAtTermEnd: this.config?.settings.planChangeAtTermEnd ?? false,
       acceptedOffer: null,
