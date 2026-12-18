@@ -339,6 +339,8 @@ export class CancelFlowMachine {
   private stepsViewed: StepViewed[] = []
   private presentedOffers: PresentedOffer[] = []
   private customStepResults: Record<string, unknown> = {}
+  // True only while skipToCancel's cancel runs; recorded as usedClickToCancel.
+  private clickToCancel = false
   private configMode: Mode = 'live'
   private i18nConfig: I18nConfig | undefined
   // Starts as the explicit `i18n.locale` or English; the hook settles it once
@@ -557,6 +559,22 @@ export class CancelFlowMachine {
     this.markCurrentOfferDeclined()
     const nextId = this.currentStep?.defaultNextStep
     if (nextId) this.transitionTo(nextId, { recordHistory: true })
+  }
+
+  /**
+   * Cancel right away from any step, skipping the rest of the flow and the
+   * confirm step, like the click-to-cancel button in the embed and the hosted
+   * flow. The session records usedClickToCancel. As there, the offer on
+   * screen is left as presented, not declined.
+   */
+  skipToCancel = async (): Promise<void> => {
+    if (this.state.step === 'success' || this.state.isProcessing) return
+    this.clickToCancel = true
+    try {
+      await this.cancel()
+    } finally {
+      this.clickToCancel = false
+    }
   }
 
   setFeedback = (text: string): void => {
@@ -1016,6 +1034,7 @@ export class CancelFlowMachine {
 
     const payload = this.buildBasePayload()
     payload.canceled = outcome === 'cancelled'
+    if (payload.canceled && this.clickToCancel) payload.usedClickToCancel = true
 
     if (outcome === 'saved' && acceptedOffer) {
       payload.acceptedOffer = toAcceptedOfferPayload(acceptedOffer, result)

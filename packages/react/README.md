@@ -138,6 +138,8 @@ The step system is open. Use any string as a step type, then register a componen
 
 Custom steps navigate like built-in ones. Custom offers appear when a matching reason is selected. Whatever you pass to `onNext(result)` or `onAccept(result)` shows up on `offer.result` in your `onAccept` handler, and is recorded with the session for analytics (as `customStepResults[stepType]` for steps, `acceptedOffer.customOfferResult` for offers).
 
+A custom offer also gets `onSkipToCancel`, for a "cancel now" link. It cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed, and the session is recorded with `usedClickToCancel`.
+
 ## Prebuilt custom-offer components
 
 If you'd rather not build a custom offer's UI yourself, import a prebuilt one from `@churnkey/react/recipes`. They render with the same styling system as the built-in offers and pass their result through `onAccept`, so you only implement the billing side.

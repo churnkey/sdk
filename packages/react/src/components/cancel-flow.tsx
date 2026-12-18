@@ -238,6 +238,7 @@ function StepRenderer({
             subscriptions={state.subscriptions}
             onAccept={machine.accept}
             onDecline={machine.decline}
+            onSkipToCancel={machine.skipToCancel}
             isProcessing={state.isProcessing}
             messages={messages}
             locale={locale}
