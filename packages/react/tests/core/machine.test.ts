@@ -2368,6 +2368,97 @@ describe('CancelFlowMachine', () => {
       expect(sessions[0].customer.id).toBe('cus_123')
       expect(sessions[0].customer.customAttributes).toEqual({ videosCreated: 28 })
     })
+
+    describe('segment, A/B test and customer data endpoint', () => {
+      const creds = {
+        appId: 'app_test',
+        customerId: 'cus_123',
+        subscriptionId: 'sub_token',
+        authHash: 'h',
+        mode: 'live' as const,
+        issuedAt: 0,
+      }
+      const tokenFlow = (config: Partial<SdkConfig>, customerAttributes?: Record<string, unknown>) => {
+        const sessions: SessionPayload[] = []
+        const mockApi = {
+          createSession: vi.fn(async (payload: SessionPayload) => {
+            sessions.push(payload)
+          }),
+          cancelSubscription: vi.fn(async () => {}),
+          setSubscription: vi.fn(),
+        }
+        const machine = new CancelFlowMachine({ session: 'ck_placeholder', customerAttributes })
+        machine.initializeFromConfig(sdkConfig(config), mockApi as any, creds)
+        return { machine, mockApi, sessions }
+      }
+
+      it('records the segment and A/B test the config names on the session', async () => {
+        const { machine, sessions } = tokenFlow({
+          steps: [{ type: 'confirm', guid: 'c1' }],
+          segmentId: 'seg_1',
+          abtest: 'ab_1',
+        })
+        await machine.cancel()
+
+        expect(sessions[0]).toMatchObject({ segmentId: 'seg_1', abtest: 'ab_1' })
+      })
+
+      it('leaves them off the session when the config has none', async () => {
+        const { machine, sessions } = tokenFlow({ steps: [{ type: 'confirm', guid: 'c1' }] })
+        await machine.cancel()
+
+        expect(sessions[0].segmentId).toBeUndefined()
+        expect(sessions[0].abtest).toBeUndefined()
+      })
+
+      it('acts on the subscription the customer data endpoint picked', async () => {
+        const { machine, mockApi, sessions } = tokenFlow({
+          steps: [{ type: 'confirm', guid: 'c1' }],
+          subscriptionId: 'sub_endpoint',
+        })
+        await machine.cancel()
+
+        expect(mockApi.setSubscription).toHaveBeenCalledWith('sub_endpoint')
+        expect(sessions[0].customer?.subscriptionId).toBe('sub_endpoint')
+      })
+
+      it("keeps the token's subscription when the endpoint picked none", async () => {
+        const { machine, mockApi, sessions } = tokenFlow({ steps: [{ type: 'confirm', guid: 'c1' }] })
+        await machine.cancel()
+
+        expect(mockApi.setSubscription).not.toHaveBeenCalled()
+        expect(sessions[0].customer?.subscriptionId).toBe('sub_token')
+      })
+
+      it("uses the endpoint's attributes in merge fields and on the session, under the developer's", async () => {
+        const { machine, sessions } = tokenFlow(
+          {
+            steps: [{ type: 'confirm', guid: 'c1', title: 'Leaving {{TEAM|your team}} on {{TIER|free}}?' }],
+            customerAttributes: { TEAM: 'Acme', TIER: 'gold' },
+          },
+          { TIER: 'platinum' },
+        )
+        expect((machine.getStepConfig('confirm') as any).title).toBe('Leaving Acme on platinum?')
+
+        await machine.cancel()
+        expect(sessions[0].customer?.customAttributes).toEqual({ TEAM: 'Acme', TIER: 'platinum' })
+      })
+
+      it("replaces the endpoint's attributes when the config loads again", async () => {
+        const { machine, mockApi, sessions } = tokenFlow({
+          steps: [{ type: 'confirm', guid: 'c1' }],
+          customerAttributes: { TEAM: 'Acme', OLD: 'yes' },
+        })
+        machine.initializeFromConfig(
+          sdkConfig({ steps: [{ type: 'confirm', guid: 'c1' }], customerAttributes: { TEAM: 'Initech' } }),
+          mockApi as any,
+          creds,
+        )
+        await machine.cancel()
+
+        expect(sessions[0].customer?.customAttributes).toEqual({ TEAM: 'Initech' })
+      })
+    })
   })
 
   describe('customer exposure', () => {

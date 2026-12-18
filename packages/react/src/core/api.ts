@@ -147,6 +147,8 @@ export interface SessionPayload {
   pauseCooldown?: number
   discountCooldownApplied?: boolean
   pauseCooldownApplied?: boolean
+  segmentId?: string
+  abtest?: string
 }
 
 export class ChurnkeyApi {
@@ -158,6 +160,11 @@ export class ChurnkeyApi {
     this.creds = creds
     this.baseUrl = baseUrl ?? DEFAULT_BASE_URL
     this.stackedOffers = stackedOffers
+  }
+
+  /** Act on another subscription of the same customer than the token names. */
+  setSubscription(subscriptionId: string): void {
+    this.creds = { ...this.creds, subscriptionId }
   }
 
   private get headers(): Record<string, string> {

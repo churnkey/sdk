@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect 
 ### Added
 
 - `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed and the hosted cancel flow. The session is recorded with `usedClickToCancel: true`. The same action is `skipToCancel()` on `CancelFlowMachine`.
+- Token mode: sessions record the segment and A/B test the server picked the flow for (`segmentId` and `abtest` on `SdkConfig` and the session), so they count in segment and A/B test stats like embed sessions.
+- Token mode: the server calls the org's customer data endpoint, as the embed does. The attributes it returns (`customerAttributes` on `SdkConfig`) feed merge fields and the session record, under the developer's `customerAttributes`, and when it picks a subscription (`subscriptionId` on `SdkConfig`) the flow's actions and session use that one instead of the token's.
 
 ### Changed
 

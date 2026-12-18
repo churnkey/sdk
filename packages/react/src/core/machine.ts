@@ -328,6 +328,9 @@ export class CancelFlowMachine {
   private directCustomer: DirectCustomer | null = null
   private directSubscriptions: DirectSubscription[] | null = null
   private customerAttributes: Record<string, unknown> | null = null
+  // From the org's customer data endpoint, in token mode. Kept apart from the
+  // developer's layer so a reload replaces them instead of stacking.
+  private serverAttributes: Record<string, unknown> | null = null
   private creds: SessionCredentials | null = null
   private config: SdkConfig | null = null
   private blueprintId: string | null = null
@@ -625,9 +628,17 @@ export class CancelFlowMachine {
   // Callbacks are wired through the constructor; this only takes the
   // server-supplied config so callers can't accidentally clobber them.
   initializeFromConfig(config: SdkConfig, apiClient: ChurnkeyApi, creds: SessionCredentials): void {
+    // The org's customer data endpoint can pick another subscription of the
+    // customer than the token's. Actions and the session follow it, as in the embed.
+    let sessionCreds = creds
+    if (config.subscriptionId && config.subscriptionId !== creds.subscriptionId) {
+      sessionCreds = { ...creds, subscriptionId: config.subscriptionId }
+      apiClient.setSubscription(config.subscriptionId)
+    }
     this.apiClient = apiClient
-    this.creds = creds
+    this.creds = sessionCreds
     this.config = config
+    this.serverAttributes = config.customerAttributes ?? null
 
     // Re-resolve with the org's dashboard-configured overrides, which ride
     // along on the config payload. Developer i18n.messages still win.
@@ -637,7 +648,7 @@ export class CancelFlowMachine {
     this.blueprintId = result.blueprintId
 
     const merged = this.localSteps ? mergeLocalSteps(result.steps, this.localSteps) : result.steps
-    const steps = applyMergeFieldsToSteps(merged, config.customer ?? null, this.customerAttributes)
+    const steps = applyMergeFieldsToSteps(merged, config.customer ?? null, this.attributeLayer)
     this.graph = buildStepGraph(withoutLeftOutPairs(steps, this.callbacks, true), this.offerCopy)
 
     this.state = this.buildInitialState(config.customer ?? null, config.subscriptions ?? [])
@@ -677,7 +688,7 @@ export class CancelFlowMachine {
   private offerCopy = (offer: OfferConfig): OfferCopy => defaultOfferCopy(offer, this.resolvedMessages, this.textLocale)
 
   private buildLocalGraph(): StepGraph {
-    const merged = applyMergeFieldsToSteps(this.localSteps ?? [], this.directCustomer, this.customerAttributes)
+    const merged = applyMergeFieldsToSteps(this.localSteps ?? [], this.directCustomer, this.attributeLayer)
     return buildStepGraph(withoutLeftOutPairs(merged, this.callbacks, false, this.localPairs), this.offerCopy)
   }
 
@@ -973,15 +984,20 @@ export class CancelFlowMachine {
     this.setState(partial)
   }
 
+  // Endpoint attributes under the developer's, as the embed merges them.
+  private get attributeLayer(): Record<string, unknown> | null {
+    if (!this.serverAttributes) return this.customerAttributes
+    return { ...this.serverAttributes, ...this.customerAttributes }
+  }
+
   private resolveSessionCustomer(): SessionPayload['customer'] {
     const direct = this.directCustomer
       ? directDataToSessionCustomer(this.directCustomer, this.directSubscriptions ?? undefined)
       : undefined
     // The consumer's attribute layer wins key conflicts with customer.metadata,
     // matching merge-field precedence and the embed's session shape.
-    const customAttributes = this.customerAttributes
-      ? { ...direct?.customAttributes, ...this.customerAttributes }
-      : direct?.customAttributes
+    const attributes = this.attributeLayer
+    const customAttributes = attributes ? { ...direct?.customAttributes, ...attributes } : direct?.customAttributes
     // Token identifies the customer authoritatively; direct data fills in
     // extras (email, plan, metadata) but never overrides id/subscriptionId.
     if (this.creds) {
@@ -1028,6 +1044,9 @@ export class CancelFlowMachine {
       payload.pauseCooldown = this.config.settings.pauseCooldown
       payload.discountCooldownApplied = false
       payload.pauseCooldownApplied = false
+      // Segment and A/B test stats count the session only with these.
+      payload.segmentId = this.config.segmentId
+      payload.abtest = this.config.abtest
     }
 
     return payload

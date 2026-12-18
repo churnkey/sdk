@@ -28,6 +28,21 @@ export interface SdkConfig {
   language?: string
   /** Bandit key used for auto-optimization, if it ran. */
   autoOptimizationKey?: string
+  /** Segment the customer matched, recorded on the session for segment stats. */
+  segmentId?: string
+  /** A/B test the flow belongs to, recorded on the session for the test's stats. */
+  abtest?: string
+  /**
+   * Attributes from the org's customer data endpoint. They feed merge fields
+   * and the session record; the developer's `customerAttributes` win key
+   * conflicts.
+   */
+  customerAttributes?: Record<string, unknown>
+  /**
+   * Subscription the org's customer data endpoint picked. Actions and the
+   * session use it instead of the token's.
+   */
+  subscriptionId?: string
 }
 
 export interface SdkSettings {

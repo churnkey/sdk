@@ -128,6 +128,16 @@ describe('ChurnkeyApi action paths', () => {
     expect(headers['x-ck-subscription']).toBe('sub_456')
   })
 
+  it('setSubscription sends the new subscription on later actions', async () => {
+    const spy = spyFetch()
+    const api = new ChurnkeyApi({ ...creds, subscriptionId: 'sub_456' }, 'https://api.test/v1')
+    api.setSubscription('sub_789')
+    await api.pause({ duration: 1, interval: 'month' })
+    const headers = spy.mock.calls[0][1]?.headers as Record<string, string>
+    expect(headers['x-ck-subscription']).toBe('sub_789')
+    expect(headers['x-ck-customer']).toBe('cus_123')
+  })
+
   it('sends x-ck-mode sandbox for sandbox credentials', async () => {
     const spy = spyFetch()
     const api = new ChurnkeyApi({ ...creds, mode: 'sandbox' }, 'https://api.test/v1')
