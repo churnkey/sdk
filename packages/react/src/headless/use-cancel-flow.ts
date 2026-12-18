@@ -16,6 +16,8 @@ export function useCancelFlow(config: FlowConfig) {
     currentOffer: machine.currentOffer,
     stepIndex: machine.stepIndex,
     totalSteps: machine.totalSteps,
+    /** True when no step follows the current one, so `next()` / `decline()` cancels the subscription. */
+    cancelsOnNext: machine.cancelsOnNext,
     selectReason: machine.selectReason,
     setFollowupResponse: machine.setFollowupResponse,
     setFeedback: machine.setFeedback,

@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Expect 
 
 - `onSkipToCancel` on `CustomOfferProps`, which `<CancelFlow>` passes to every custom offer: it cancels right away, skipping the rest of the flow and the confirm step, like the click-to-cancel button in the embed and the hosted cancel flow. The session is recorded with `usedClickToCancel: true`. The same action is `skipToCancel()` on `CancelFlowMachine`.
 
+### Changed
+
+- `next()` and `decline()` on the last step now cancel the subscription, where before they did nothing. A flow no longer dead-ends when no step follows the current one, for example a blueprint that is only a pause offer: declining the offer or moving on cancels, as the embed and the hosted cancel flow do, and the default UI labels that button with `confirm.cta` ("Cancel subscription"). `cancelsOnNext` says when this applies; it is on the machine, on `useCancelFlow`, and on `CustomOfferProps` and `CustomStepProps`. A step or offer with no registered component stays put instead of skipping when no step follows it, so it never cancels on its own.
+- `accept()` and `cancel()` do nothing while one of them is running or once the flow has ended, so a second call no longer runs the handler again or records a second session.
+
+### Fixed
+
+- Offer steps with no offer and survey steps with no reasons are skipped instead of showing an empty step.
+- Token mode: a flow with no steps to show, or only a success step, fails to load with `loadError` instead of rendering an empty survey or a cancelled screen.
+
 ## 0.12.0 - 2026-12-02
 
 ### Added

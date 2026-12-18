@@ -489,6 +489,8 @@ export interface CustomStepProps {
   subscriptions: DirectSubscription[]
   onNext: (result?: Record<string, unknown>) => void
   onBack: () => void
+  /** True when no step follows this one, so moving on cancels the subscription. Label the button as a cancel. */
+  cancelsOnNext?: boolean
   /** Resolved message catalog, in the language the chrome renders in. Fall back to `defaultMessages` when absent. */
   messages?: CancelFlowMessages
   /** Language the chrome renders in (BCP 47), for formatting dates and amounts. */
@@ -508,6 +510,8 @@ export interface CustomOfferProps {
    * `useCancelFlow` may leave it out.
    */
   onSkipToCancel?: () => Promise<void>
+  /** True when no step follows this offer, so declining it cancels the subscription. Label the decline as a cancel. */
+  cancelsOnNext?: boolean
   isProcessing: boolean
   /** Resolved message catalog, in the language the chrome renders in. Fall back to `defaultMessages` when absent. */
   messages?: CancelFlowMessages

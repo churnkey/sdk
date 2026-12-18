@@ -80,7 +80,8 @@ export function buildStepGraph(
 ): StepGraph {
   if (steps.length === 0) return EMPTY_GRAPH
 
-  const resolved = steps.map((step, i) => normalizeStep(step, i, defaultOfferCopy))
+  const resolved = steps.flatMap((step, i) => (hasContent(step) ? [normalizeStep(step, i, defaultOfferCopy)] : []))
+  if (resolved.length === 0) return EMPTY_GRAPH
   linkNeighbors(resolved)
 
   const stepMap: Record<string, ResolvedStep> = {}
@@ -196,6 +197,14 @@ function normalizeStep(
       }
     }
   }
+}
+
+// An offer step with no offer or a survey with no reasons has nothing to show,
+// so it is left out, as the hosted flow skips it.
+function hasContent(step: Step): boolean {
+  if (step.type === 'offer') return Boolean((step as OfferStep).offer)
+  if (step.type === 'survey') return Boolean((step as SurveyStep).reasons?.length)
+  return true
 }
 
 function linkNeighbors(steps: ResolvedStep[]): void {
