@@ -249,6 +249,7 @@ function StepRenderer({
             onAccept={machine.accept}
             onDecline={machine.decline}
             onSkipToCancel={machine.skipToCancel}
+            cancelsOnNext={machine.cancelsOnNext}
             isProcessing={state.isProcessing}
             messages={messages}
             locale={locale}
@@ -256,7 +257,12 @@ function StepRenderer({
         )
       }
       if (!BUILT_IN_OFFER_TYPES.includes(offer.type)) {
-        return <UnregisteredOfferFallback offerType={offer.type} onSkip={machine.decline} />
+        return (
+          <UnregisteredOfferFallback
+            offerType={offer.type}
+            onSkip={machine.cancelsOnNext ? undefined : machine.decline}
+          />
+        )
       }
       const Offer = PairOffer ?? components?.Offer ?? DefaultOffer
       const config = stepConfig as OfferStep | undefined
@@ -363,7 +369,7 @@ function StepRenderer({
       const CustomStep = customComponents?.[state.step] as ((props: CustomStepProps) => ReactElement) | undefined
 
       if (!CustomStep) {
-        return <UnregisteredStepFallback step={state.step} onSkip={machine.next} />
+        return <UnregisteredStepFallback step={state.step} onSkip={machine.cancelsOnNext ? undefined : machine.next} />
       }
 
       const config = stepConfig as CustomStepProps['step'] | undefined
@@ -380,6 +386,7 @@ function StepRenderer({
           subscriptions={state.subscriptions}
           onNext={machine.next}
           onBack={machine.back}
+          cancelsOnNext={machine.cancelsOnNext}
           messages={messages}
           locale={locale}
         />
@@ -471,8 +478,14 @@ function resolvePeriodEndNotice(state: FlowState, messages: CancelFlowMessages, 
 }
 
 // Skip runs in an effect so we don't mutate machine state during render.
-function UnregisteredStepFallback({ step, onSkip }: { step: string; onSkip: () => void }) {
+// With no step after it, skipping would cancel the subscription without the
+// customer asking, so the fallback leaves onSkip out and stays put instead.
+function UnregisteredStepFallback({ step, onSkip }: { step: string; onSkip?: () => void }) {
   useEffect(() => {
+    if (!onSkip) {
+      console.warn(`[churnkey] No component registered for step type "${step}", and no step follows it.`)
+      return
+    }
     console.warn(`[churnkey] No component registered for step type "${step}". Skipping.`)
     onSkip()
   }, [step, onSkip])
@@ -480,8 +493,12 @@ function UnregisteredStepFallback({ step, onSkip }: { step: string; onSkip: () =
 }
 
 // Pass machine.decline as onSkip so the auto-advance doesn't record an accept.
-function UnregisteredOfferFallback({ offerType, onSkip }: { offerType: string; onSkip: () => void }) {
+function UnregisteredOfferFallback({ offerType, onSkip }: { offerType: string; onSkip?: () => void }) {
   useEffect(() => {
+    if (!onSkip) {
+      console.warn(`[churnkey] No component registered for offer type "${offerType}", and no step follows it.`)
+      return
+    }
     console.warn(`[churnkey] No component registered for offer type "${offerType}". Skipping.`)
     onSkip()
   }, [offerType, onSkip])

@@ -520,6 +520,9 @@ export class CancelFlowMachine {
   }
 
   accept = async (result?: Record<string, unknown>): Promise<void> => {
+    // Once an accept or cancel is running or the flow has ended, a second call
+    // would run the merchant's handler again and record another session.
+    if (this.state.isProcessing || this.state.outcome) return
     // Capture before any state transition — the 'success' transition may
     // move currentStepId off the offer step, depending on whether a success
     // step is declared in the graph.
@@ -585,6 +588,7 @@ export class CancelFlowMachine {
   }
 
   cancel = async (): Promise<void> => {
+    if (this.state.isProcessing || this.state.outcome) return
     this.setState({ isProcessing: true, error: null })
     try {
       const customer = this.state.customer
@@ -733,7 +737,7 @@ export class CancelFlowMachine {
   private advanceOrCancel(): void {
     const nextId = this.forwardStepId()
     if (nextId) this.transitionTo(nextId, { recordHistory: true })
-    else if (!this.state.isProcessing) void this.cancel()
+    else void this.cancel()
   }
 
   // Single entry point for step changes. All navigation flows through here so

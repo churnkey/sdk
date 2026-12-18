@@ -52,7 +52,7 @@ import '@churnkey/react/styles.css'
 />
 ```
 
-When a customer selects "Too expensive," the SDK shows the discount offer. If they accept, `handleDiscount` runs. If they decline all offers and confirm, `handleCancel` runs. When no step follows the current one, moving on cancels, and the default UI labels that button as a cancel.
+When a customer selects "Too expensive," the SDK shows the discount offer. If they accept, `handleDiscount` runs. If they decline all offers and confirm, `handleCancel` runs. When no step follows the current one, moving on cancels, and the default UI labels that button as a cancel. Custom components and `useCancelFlow` get `cancelsOnNext` to do the same.
 
 ## Change the look
 
@@ -181,7 +181,9 @@ function MyCancelPage() {
         {flow.reasons.map((r) => (
           <button key={r.id} onClick={() => flow.selectReason(r.id)}>{r.label}</button>
         ))}
-        <button onClick={flow.next} disabled={!flow.selectedReason}>Continue</button>
+        <button onClick={flow.next} disabled={!flow.selectedReason}>
+          {flow.cancelsOnNext ? 'Cancel subscription' : 'Continue'}
+        </button>
       </div>
     )
   }
@@ -191,7 +193,7 @@ function MyCancelPage() {
       <div>
         <h2>{flow.currentOffer.copy.headline}</h2>
         <button onClick={flow.accept}>Accept</button>
-        <button onClick={flow.decline}>No thanks</button>
+        <button onClick={flow.decline}>{flow.cancelsOnNext ? 'Cancel subscription' : 'No thanks'}</button>
       </div>
     )
   }

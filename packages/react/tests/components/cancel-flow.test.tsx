@@ -592,6 +592,53 @@ describe('last step', () => {
     await waitFor(() => expect(onCancel).toHaveBeenCalledOnce())
   })
 
+  it('does not cancel when the last step is a custom offer with no registered component', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <CancelFlow
+        steps={[
+          { type: 'survey', reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats' } }] },
+        ]}
+        onCancel={onCancel}
+      />,
+    )
+    await user.click(screen.getByText('Too many seats'))
+    await user.click(screen.getByText('Continue'))
+    await waitFor(() => expect(warn).toHaveBeenCalled())
+    expect(onCancel).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('does not cancel on mount when the only step has no registered component', async () => {
+    const onCancel = vi.fn()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<CancelFlow steps={[{ type: 'my-step' }]} onCancel={onCancel} />)
+    await waitFor(() => expect(warn).toHaveBeenCalled())
+    expect(onCancel).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('tells custom offers that declining cancels', async () => {
+    const user = userEvent.setup()
+    render(
+      <CancelFlow
+        steps={[
+          { type: 'survey', reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats' } }] },
+        ]}
+        customComponents={{
+          'change-seats': ({ cancelsOnNext }: CustomOfferProps) => (
+            <span data-testid="cancels">{String(cancelsOnNext)}</span>
+          ),
+        }}
+      />,
+    )
+    await user.click(screen.getByText('Too many seats'))
+    await user.click(screen.getByText('Continue'))
+    expect(await screen.findByTestId('cancels')).toHaveTextContent('true')
+  })
+
   it('keeps the usual labels while a step follows', () => {
     render(<CancelFlow steps={[{ type: 'feedback' }, { type: 'confirm' }]} />)
     expect(screen.getByText('Continue')).toBeInTheDocument()

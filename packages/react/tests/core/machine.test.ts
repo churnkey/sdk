@@ -831,6 +831,44 @@ describe('CancelFlowMachine', () => {
       expect(handleCancel).toHaveBeenCalledOnce()
     })
 
+    it('runs the cancel once when decline() is followed by cancel()', async () => {
+      const handleCancel = vi.fn(async () => {})
+      const machine = new CancelFlowMachine({
+        steps: [{ type: 'offer', offer: { type: 'pause', months: 2 } }],
+        handleCancel,
+      })
+      machine.decline()
+      await machine.cancel()
+      await vi.waitFor(() => expect(machine.getSnapshot().outcome).toBe('cancelled'))
+      expect(handleCancel).toHaveBeenCalledOnce()
+    })
+
+    it('does not cancel a saved customer when decline() follows an accept', async () => {
+      const handleCancel = vi.fn(async () => {})
+      const handlePause = vi.fn(async () => {})
+      const machine = new CancelFlowMachine({
+        steps: [{ type: 'offer', offer: { type: 'pause', months: 2 } }],
+        handleCancel,
+        handlePause,
+      })
+      await machine.accept()
+      expect(machine.getSnapshot().outcome).toBe('saved')
+      machine.decline()
+      await machine.cancel()
+      expect(handleCancel).not.toHaveBeenCalled()
+      expect(machine.getSnapshot().outcome).toBe('saved')
+    })
+
+    it('runs the accept once when pressed twice', async () => {
+      const handlePause = vi.fn(async () => {})
+      const machine = new CancelFlowMachine({
+        steps: [{ type: 'offer', offer: { type: 'pause', months: 2 } }],
+        handlePause,
+      })
+      await Promise.all([machine.accept(), machine.accept()])
+      expect(handlePause).toHaveBeenCalledOnce()
+    })
+
     it('does not cancel from a step that has one after it', () => {
       const onCancel = vi.fn()
       const machine = new CancelFlowMachine({ ...baseConfig, onCancel })
