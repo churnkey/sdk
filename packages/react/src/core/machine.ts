@@ -571,11 +571,17 @@ export class CancelFlowMachine {
    */
   skipToCancel = async (): Promise<void> => {
     if (this.state.step === 'success' || this.state.isProcessing) return
-    if (this.state.step === 'offer') this.markCurrentOfferDeclined()
+    const declined = this.state.step === 'offer' ? this.markCurrentOfferDeclined() : undefined
     this.skippedToCancel = true
     const confirm = this.getStepConfig('confirm')
     if (!confirm) {
       await this.cancel()
+      // A failed cancel leaves the customer on the offer, free to accept it or
+      // cancel another way, so the skip leaves nothing behind.
+      if (this.state.outcome !== 'cancelled') {
+        this.skippedToCancel = false
+        if (declined) delete declined.declinedAt
+      }
       return
     }
     if (this.state.currentStepId !== confirm.guid) this.transitionTo(confirm.guid, { recordHistory: true })
@@ -779,10 +785,12 @@ export class CancelFlowMachine {
     last.acceptedAt = new Date().toISOString()
   }
 
-  private markCurrentOfferDeclined(): void {
+  // Returns the offer it marked, if any.
+  private markCurrentOfferDeclined(): PresentedOffer | undefined {
     const last = this.presentedOffers[this.presentedOffers.length - 1]
-    if (!last || last.acceptedAt || last.declinedAt) return
+    if (!last || last.acceptedAt || last.declinedAt) return undefined
     last.declinedAt = new Date().toISOString()
+    return last
   }
 
   private notify(): void {

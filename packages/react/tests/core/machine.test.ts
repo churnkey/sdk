@@ -1534,6 +1534,36 @@ describe('CancelFlowMachine', () => {
       expect(machine.getSnapshot().outcome).toBe('cancelled')
     })
 
+    it('leaves nothing behind when the cancel fails and the flow has no confirm step', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }))
+      const handleCancel = vi.fn().mockRejectedValueOnce(new Error('card declined')).mockResolvedValue(undefined)
+      const machine = new CancelFlowMachine({
+        appId: 'app_test',
+        customer: { id: 'cus_123' },
+        steps: [
+          {
+            type: 'survey' as const,
+            reasons: [{ id: 'seats', label: 'Too many seats', offer: { type: 'change-seats', data: {} } }],
+          },
+        ],
+        handleCancel,
+      })
+      machine.selectReason('seats')
+      machine.next()
+      await machine.skipToCancel()
+      expect(machine.getSnapshot().step).toBe('offer')
+      expect(machine.getSnapshot().error?.message).toBe('card declined')
+
+      // Accepting the same offer afterwards records a plain accept.
+      await machine.accept()
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)
+      expect(body.canceled).toBe(false)
+      expect(body.usedClickToCancel).toBeUndefined()
+      expect(body.presentedOffers[0].accepted).toBe(true)
+      expect(body.presentedOffers[0].declinedAt).toBeUndefined()
+      fetchSpy.mockRestore()
+    })
+
     it('does nothing once the flow has ended', async () => {
       const onCancel = vi.fn()
       const machine = new CancelFlowMachine({ steps: skipSteps, onCancel })
