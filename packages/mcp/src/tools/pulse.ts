@@ -60,6 +60,77 @@ const question = z.discriminatedUnion('kind', [
 ])
 const percent = z.number().int().min(0).max(100)
 const count = z.number().int().min(0).max(10000)
+const numberBound = z.union([
+  z.number(),
+  z
+    .string()
+    .trim()
+    .min(1)
+    .refine((v) => Number.isFinite(Number(v))),
+])
+const dateBound = z
+  .string()
+  .refine((v) => Number.isFinite(Date.parse(v)))
+  .describe('ISO date')
+const numericAttribute = z.enum(['PRICE', 'BILLING_INTERVAL_COUNT', 'SUBSCRIPTION_AGE_MONTHS', 'DAYS_UNTIL_RENEWAL'])
+const dateAttribute = z.literal('SUBSCRIPTION_START_DATE')
+const rangeOperand = z.enum(['BETWEEN', 'NOT_BETWEEN'])
+const audienceFilter = z.union([
+  z
+    .object({
+      attribute: z.enum([
+        'PLAN_ID',
+        'PRODUCT_ID',
+        'CURRENCY',
+        'BILLING_INTERVAL',
+        'SUBSCRIPTION_STATUS',
+        'SUBSCRIPTION_DISCOUNT',
+        'CUSTOMER_EMAIL',
+      ]),
+      operand: z.enum(['INCLUDES', 'NOT_INCLUDES']),
+      value: z.array(z.string().trim().min(1)).min(1),
+      type: z.literal('STRING').optional(),
+    })
+    .strict(),
+  z
+    .object({
+      attribute: numericAttribute,
+      operand: z.enum(['LT', 'LTE', 'GTE']),
+      value: z.array(numberBound).length(1),
+      type: z.literal('NUMBER').optional(),
+    })
+    .strict(),
+  z
+    .object({
+      attribute: numericAttribute,
+      operand: rangeOperand,
+      value: z
+        .array(numberBound)
+        .length(2)
+        .refine(([a, b]) => Number(a) <= Number(b)),
+      type: z.literal('NUMBER').optional(),
+    })
+    .strict(),
+  z
+    .object({
+      attribute: dateAttribute,
+      operand: z.enum(['LTE', 'GTE']),
+      value: z.array(dateBound).length(1),
+      type: z.literal('DATE').optional(),
+    })
+    .strict(),
+  z
+    .object({
+      attribute: dateAttribute,
+      operand: rangeOperand,
+      value: z
+        .array(dateBound)
+        .length(2)
+        .refine(([a, b]) => Date.parse(a) <= Date.parse(b)),
+      type: z.literal('DATE').optional(),
+    })
+    .strict(),
+])
 const config = z
   .object({
     name: z.string().trim().min(1).max(200),
@@ -80,31 +151,7 @@ const config = z
     targeting: z
       .object({
         cadenceDays: z.number().nonnegative().optional(),
-        filters: z
-          .array(
-            z
-              .object({
-                attribute: z.enum([
-                  'PLAN_ID',
-                  'PRODUCT_ID',
-                  'PRICE',
-                  'CURRENCY',
-                  'BILLING_INTERVAL',
-                  'BILLING_INTERVAL_COUNT',
-                  'SUBSCRIPTION_AGE_MONTHS',
-                  'DAYS_UNTIL_RENEWAL',
-                  'SUBSCRIPTION_START_DATE',
-                  'SUBSCRIPTION_STATUS',
-                  'SUBSCRIPTION_DISCOUNT',
-                  'CUSTOMER_EMAIL',
-                ]),
-                operand: z.string().min(1),
-                value: z.array(z.union([z.string(), z.number(), z.boolean()])).min(1),
-                type: z.string().optional(),
-              })
-              .strict(),
-          )
-          .optional(),
+        filters: z.array(audienceFilter).optional(),
         events: z
           .array(
             z
@@ -129,13 +176,17 @@ const config = z
     voiceInput: z.boolean().optional(),
     rewardCents: z.number().int().nonnegative().nullable().optional(),
     momentSpec: z
-      .object({
-        type: z.enum(['dwell_then_lull', 'exit_intent', 'scroll_depth']),
-        minActiveMinutes: z.number().nonnegative().optional(),
-        lullSeconds: z.number().nonnegative().optional(),
-        percent: percent.min(1).optional(),
-      })
-      .strict()
+      .discriminatedUnion('type', [
+        z.object({ type: z.literal('exit_intent') }).strict(),
+        z.object({ type: z.literal('scroll_depth'), percent: percent.min(1) }).strict(),
+        z
+          .object({
+            type: z.literal('dwell_then_lull'),
+            minActiveMinutes: z.number().nonnegative(),
+            lullSeconds: z.number().nonnegative(),
+          })
+          .strict(),
+      ])
       .nullable()
       .optional(),
   })
@@ -188,7 +239,7 @@ export function pulseTools(client: ChurnkeyClient): ToolDefinition[] {
       name: 'get_pulse_insights',
       title: 'Get Pulse insights',
       description:
-        'Summarize the latest 2,000 Pulse responses across the workspace, including question metrics and themes. Live only. Free-text details require pulse.read_pii.',
+        'Summarize the latest 2,000 Pulse responses across the workspace, including question metrics, themes and classification coverage. Themes may be incomplete while classification.pending is positive. Live only. Free-text details require pulse.read_pii.',
       inputSchema: z.object({}),
       annotations: read,
       modeScoped: true,

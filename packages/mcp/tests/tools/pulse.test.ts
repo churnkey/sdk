@@ -51,6 +51,27 @@ describe('Pulse tools', () => {
       })
     }
   })
+  it('requires usable timing and audience rules for both draft tools', () => {
+    for (const name of ['create_pulse', 'update_pulse']) {
+      const accepts = (changes: object) =>
+        tools[name].inputSchema.safeParse({
+          confirm: name,
+          ...(name === 'update_pulse' ? { pulseId } : {}),
+          config: { ...config, ...changes },
+        }).success
+      const audience = (operand: string, value: unknown[]) => ({
+        targeting: { filters: [{ attribute: 'PRICE', operand, value }] },
+      })
+      expect(accepts(audience('NOT_BETWEEN', [5]))).toBe(false)
+      expect(accepts(audience('BETWEEN', [10, 1]))).toBe(false)
+      expect(accepts(audience('GTE', ['bad']))).toBe(false)
+      expect(accepts(audience('INCLUDES', [5]))).toBe(false)
+      expect(accepts(audience('BETWEEN', [0, 10]))).toBe(true)
+      expect(accepts({ momentSpec: { type: 'scroll_depth' } })).toBe(false)
+      expect(accepts({ momentSpec: { type: 'dwell_then_lull', minActiveMinutes: 2 } })).toBe(false)
+      expect(accepts({ momentSpec: { type: 'scroll_depth', percent: 50 } })).toBe(true)
+    }
+  })
   it('rejects lifecycle fields, malformed questions and empty patches', () => {
     const input = tools.update_pulse.inputSchema
     for (const changes of [{ enabled: true }, { questionConfig: { kind: 'rating', prompt: 'Score?' } }, {}]) {
