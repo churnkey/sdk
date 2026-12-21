@@ -224,6 +224,30 @@ export function pulseTools(client: ChurnkeyClient): ToolDefinition[] {
         pulseId: pulseId.optional(),
         kind: kind.optional(),
         score: z.number().int().min(0).max(100).optional(),
+        theme: z
+          .enum([
+            'no_signal',
+            'natural_churn',
+            'low_usage',
+            'pricing_value',
+            'billing_trust',
+            'missing_feature',
+            'product_quality',
+            'usability_issue',
+            'technical_issue',
+            'customer_service',
+            'competitor_switch',
+            'brand_confusion',
+            'praise',
+            'support_request',
+            'other',
+          ])
+          .optional()
+          .describe('Match one classified feedback label. Unclassified answers are excluded.'),
+        hasText: z
+          .boolean()
+          .optional()
+          .describe('Filter by the presence of a written answer, comment or Other text. Requires pulse.read_pii.'),
         search: z.string().trim().min(1).max(500).optional(),
         customerId: z.string().min(1).max(500).optional(),
         from: z.string().datetime().optional().describe('Inclusive UTC submission timestamp.'),

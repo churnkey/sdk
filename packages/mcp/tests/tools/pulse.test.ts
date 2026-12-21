@@ -24,14 +24,25 @@ describe('Pulse tools', () => {
       ['list_pulses', '/data/pulses', {}],
       ['get_pulse', `/data/pulses/${pulseId}`, { pulseId }],
       ['get_pulse_insights', '/data/pulses/insights', {}],
-      ['list_pulse_responses', '/data/pulses/responses', { pulseId, score: 0, cursor: 'after', limit: 10 }],
+      [
+        'list_pulse_responses',
+        '/data/pulses/responses',
+        { pulseId, score: 0, theme: 'missing_feature', hasText: true, cursor: 'after', limit: 10 },
+      ],
     ] as const) {
       const tool = tools[name]
       expect(tool.annotations?.readOnlyHint).toBe(true)
       await tool.handler(tool.inputSchema.parse(args))
       expect(client.get.mock.lastCall?.[0]).toBe(url)
     }
-    expect(client.get.mock.lastCall?.[1].query).toEqual({ pulseId, score: 0, cursor: 'after', limit: 10 })
+    expect(client.get.mock.lastCall?.[1].query).toEqual({
+      pulseId,
+      score: 0,
+      theme: 'missing_feature',
+      hasText: true,
+      cursor: 'after',
+      limit: 10,
+    })
   })
   it('requires action-specific confirmation and keeps IDs out of write bodies', async () => {
     for (const [name, path, body] of [
