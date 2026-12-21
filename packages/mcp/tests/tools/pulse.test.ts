@@ -70,14 +70,19 @@ describe('Pulse tools', () => {
           ...(name === 'update_pulse' ? { pulseId } : {}),
           config: { ...config, ...changes },
         }).success
-      const audience = (operand: string, value: unknown[]) => ({
-        targeting: { filters: [{ attribute: 'PRICE', operand, value }] },
+      const audience = (operand: string, value: unknown[], attribute = 'PRICE') => ({
+        targeting: { filters: [{ attribute, operand, value }] },
       })
       expect(accepts(audience('NOT_BETWEEN', [5]))).toBe(false)
       expect(accepts(audience('BETWEEN', [10, 1]))).toBe(false)
       expect(accepts(audience('GTE', ['bad']))).toBe(false)
       expect(accepts(audience('INCLUDES', [5]))).toBe(false)
       expect(accepts(audience('BETWEEN', [0, 10]))).toBe(true)
+      for (const operand of ['GT', 'LT']) {
+        expect(accepts(audience(operand, [0]))).toBe(true)
+        expect(accepts(audience(operand, ['2026-12-01'], 'SUBSCRIPTION_START_DATE'))).toBe(true)
+        expect(accepts(audience(operand, ['bad'], 'SUBSCRIPTION_START_DATE'))).toBe(false)
+      }
       expect(accepts({ momentSpec: { type: 'scroll_depth' } })).toBe(false)
       expect(accepts({ momentSpec: { type: 'dwell_then_lull', minActiveMinutes: 2 } })).toBe(false)
       expect(accepts({ momentSpec: { type: 'scroll_depth', percent: 50 } })).toBe(true)

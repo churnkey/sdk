@@ -74,6 +74,7 @@ const dateBound = z
   .describe('ISO date')
 const numericAttribute = z.enum(['PRICE', 'BILLING_INTERVAL_COUNT', 'SUBSCRIPTION_AGE_MONTHS', 'DAYS_UNTIL_RENEWAL'])
 const dateAttribute = z.literal('SUBSCRIPTION_START_DATE')
+const comparisonOperand = z.enum(['GT', 'GTE', 'LT', 'LTE'])
 const rangeOperand = z.enum(['BETWEEN', 'NOT_BETWEEN'])
 const audienceFilter = z.union([
   z
@@ -95,7 +96,7 @@ const audienceFilter = z.union([
   z
     .object({
       attribute: numericAttribute,
-      operand: z.enum(['LT', 'LTE', 'GTE']),
+      operand: comparisonOperand,
       value: z.array(numberBound).length(1),
       type: z.literal('NUMBER').optional(),
     })
@@ -114,7 +115,7 @@ const audienceFilter = z.union([
   z
     .object({
       attribute: dateAttribute,
-      operand: z.enum(['LTE', 'GTE']),
+      operand: comparisonOperand,
       value: z.array(dateBound).length(1),
       type: z.literal('DATE').optional(),
     })
