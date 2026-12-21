@@ -8,7 +8,7 @@ import { internalTools, ORG_INPUT } from './tools/internal'
 import { MODE_DATA_NOTE, MODE_TRAFFIC_NOTE } from './tools/shared'
 
 export const SERVER_NAME = 'churnkey-mcp'
-export const SERVER_VERSION = '2.6.0'
+export const SERVER_VERSION = '2.7.0'
 
 // Directories build their listing from whatever `initialize` returns. Sending
 // only name and version is why Smithery rendered us as a lowercase "churnkey"
@@ -17,7 +17,7 @@ export const SERVER_VERSION = '2.6.0'
 // fix it rather than per-directory.
 const SERVER_TITLE = 'Churnkey'
 const SERVER_DESCRIPTION =
-  'Read Churnkey retention data and manage cancel flows, offers, segments, and payment recovery campaigns.'
+  'Read Churnkey retention data and manage Pulse surveys, cancel flows, offers, segments, and payment recovery campaigns.'
 const SERVER_WEBSITE = 'https://churnkey.co/feature/mcp'
 
 // Monochrome `currentColor` glyph on a 20x20 viewport, per the OpenAI plugin

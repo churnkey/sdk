@@ -2,6 +2,12 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2.7.0 - 2026-12-21
+
+### Added
+
+- Nine Pulse tools to manage survey drafts, publish changes, pause or resume surveys, and read customer responses and insights. Reconnect to grant the new Pulse scopes. Reading written feedback requires `pulse.read_pii`.
+
 ## 2.6.0 - 2026-12-09
 
 ### Added
