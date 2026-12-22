@@ -7,6 +7,7 @@ import { dnsTools } from './dns'
 import { dsrTools } from './dsr'
 import { metricsTools } from './metrics'
 import { paymentRecoveryTools } from './payment-recovery'
+import { pulseTools } from './pulse'
 import { recoveryTools } from './recoveries'
 import { routingTools } from './routing'
 import { segmentTools } from './segments'
@@ -27,6 +28,7 @@ export function allTools(client: ChurnkeyClient): ToolDefinition[] {
     ...segmentTools(client),
     ...routingTools(client),
     ...abTestTools(client),
+    ...pulseTools(client),
     ...settingsTools(client),
     ...dnsTools(client),
     ...auditTools(client),
