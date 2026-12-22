@@ -160,6 +160,12 @@ const publishInput = blueprintIdInput.extend({
     .describe(
       "Segment ids from estimate_audience's `incomparable` to put this flow below; [] puts it above all of them. Required when the flow's audience rules are new or changed and `incomparable` is not empty.",
     ),
+  acknowledgeAutopilot: z
+    .boolean()
+    .optional()
+    .describe(
+      'Required when the API answers that publishing would end an improvement Autopilot is trying in this flow. Only after explicit user agreement.',
+    ),
 })
 
 const WRITE_NOTE =
@@ -521,7 +527,11 @@ export function blueprintTools(client: ChurnkeyClient): ToolDefinition[] {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       handler: async (args) =>
         client.post(`/data/blueprints/${args.blueprintId}/publish`, {
-          body: { confirm: args.confirm, placeBelow: args.placeBelow },
+          body: {
+            confirm: args.confirm,
+            placeBelow: args.placeBelow,
+            acknowledgeAutopilot: args.acknowledgeAutopilot,
+          },
         }),
     },
   ]
