@@ -2,6 +2,12 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- `publish_blueprint` takes `acknowledgeAutopilot`. When the draft changes the offer Autopilot is trying in the flow, publishing ends that improvement, and the API refuses the publish without it. The agent asks the user first.
+
 ## 2.7.0 - 2026-12-21
 
 ### Added

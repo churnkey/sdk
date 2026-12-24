@@ -209,6 +209,15 @@ describe('blueprintTools', () => {
     expect(post.mock.calls.map(([, options]) => options.body.placeBelow)).toStrictEqual([[], ['seg_1']])
   })
 
+  it("sends the user's agreement to end an Autopilot improvement only when it was given", async () => {
+    const { tool, post } = findTool('publish_blueprint')
+
+    await tool.handler({ blueprintId: 'bp_123', confirm: 'publish', acknowledgeAutopilot: true })
+    await tool.handler({ blueprintId: 'bp_123', confirm: 'publish' })
+
+    expect(post.mock.calls.map(([, options]) => options.body.acknowledgeAutopilot)).toStrictEqual([true, undefined])
+  })
+
   it('requires the publish confirmation literal', () => {
     const { tool } = findTool('publish_blueprint')
 
