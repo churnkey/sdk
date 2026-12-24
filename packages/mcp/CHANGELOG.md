@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `publish_blueprint` takes `acknowledgeAutopilot`. When the draft changes the offer Autopilot is trying in the flow, publishing ends that improvement, and the API refuses the publish without it. The agent asks the user first.
 
+## 2.7.0 - 2026-12-21
+
+### Added
+
+- Nine Pulse tools to manage survey drafts, publish changes, pause or resume surveys, and read customer responses and insights. Reconnect to grant the new Pulse scopes. Reading written feedback requires `pulse.read_pii`.
+
 ## 2.6.0 - 2026-12-09
 
 ### Added
