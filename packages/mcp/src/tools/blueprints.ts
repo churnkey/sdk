@@ -521,6 +521,8 @@ export function blueprintTools(client: ChurnkeyClient): ToolDefinition[] {
         '',
         "Under automatic routing, a segment flow with new or changed audience rules may share customers with flows Churnkey can't compare it with (estimate_audience lists them as `incomparable`). Ask the user whether customers who match both should see this flow or the one they see today, and pass the answer as `placeBelow`. Without it the publish is refused, nothing goes live, and the error lists the flows to ask about. The response's `placeBelow` keeps only the requested ids that decide the place, the ones among the flows to ask about; it is [] when none do. After publishing, test_routing on a customer the flow targets shows which flow they get.",
         '',
+        "Autopilot, Churnkey's own optimization, may be trying an improvement in this flow. When publishing would end it, the publish is refused, nothing goes live, and the error names the offer. Tell the user what would end and ask whether to publish anyway. Pass `acknowledgeAutopilot: true` only after they say yes, never on your own.",
+        '',
         WRITE_NOTE,
       ].join('\n'),
       inputSchema: publishInput,
